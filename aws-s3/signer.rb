@@ -13,6 +13,8 @@ module Aws
       @session_token = session_token
     end
 
+    def inspect = "#<Aws::Credentials access_key_id=#{@access_key_id.inspect}>"
+
     def set?
       !@access_key_id.to_s.empty? && !@secret_access_key.to_s.empty?
     end
@@ -33,8 +35,10 @@ module Aws
         URI.encode_www_form_component(value.to_s).gsub("+", "%20").gsub("*", "%2A").gsub("%7E", "~")
       end
 
-      def self.query(pairs)
-        pairs.map { |pair| escape(pair[0]) + "=" + escape(pair[1]) }
+      def self.query(pairs, canonical = false)
+        encoded = pairs.map { |pair| [escape(pair[0]), escape(pair[1])] }
+        encoded.sort! if canonical
+        encoded.map { |pair| pair.join("=") }.join("&")
       end
 
       def scope(stamp)
@@ -44,7 +48,7 @@ module Aws
       def calculate(method, path, pairs, headers, payload_hash, stamp)
         names = headers.keys.sort
         lines = names.map { |name| name + ":" + headers.fetch(name).strip.gsub(/[ \t]+/, " ") }
-        canonical = [method, path, Signer.query(pairs).sort.join("&"), lines.join("\n") + "\n",
+        canonical = [method, path, Signer.query(pairs, true), lines.join("\n") + "\n",
                      names.join(";"), payload_hash].join("\n")
         to_sign = [ALGORITHM, stamp, scope(stamp), OpenSSL::Digest::SHA256.hexdigest(canonical)].join("\n")
         key = "AWS4" + @credentials.secret_access_key
@@ -66,7 +70,7 @@ module Aws
       end
 
       def presign(method, path, pairs, headers, expires, time)
-        raise ArgumentError, "expires_in must be between 1 and 604800 seconds" unless (1..604800).cover?(expires)
+        raise ArgumentError, "expires_in must be between 1 and 604800 seconds" unless expires.is_a?(Integer) && (1..604800).cover?(expires)
         stamp = time.utc.strftime("%Y%m%dT%H%M%SZ")
         fields = [["X-Amz-Algorithm", ALGORITHM], ["X-Amz-Credential", @credentials.access_key_id + "/" + scope(stamp)],
                   ["X-Amz-Date", stamp], ["X-Amz-Expires", expires.to_s]]
@@ -75,7 +79,7 @@ module Aws
         fields << ["X-Amz-SignedHeaders", headers.keys.sort.join(";")]
         query = pairs + fields
         sig = calculate(method, path, query, headers, "UNSIGNED-PAYLOAD", stamp)
-        Signer.query(query).join("&") + "&X-Amz-Signature=" + sig.signature
+        Signer.query(query) + "&X-Amz-Signature=" + sig.signature
       end
     end
   end

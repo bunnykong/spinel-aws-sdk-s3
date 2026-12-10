@@ -20,7 +20,8 @@ end
 
 # Exercise the production request builder and signer without opening a socket.
 class EmptyReply
-  def code = "204"
+  def code = "200"
+  def read_body = yield "<Result/>"
   def each_header; end
 end
 

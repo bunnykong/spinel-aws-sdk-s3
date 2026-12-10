@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "fileutils"
+require "base64"
 require "open3"
 require "securerandom"
 require "tmpdir"
@@ -38,14 +38,16 @@ module MinioLab
             "-out", File.join(certs, "public.crt"), "-days", "2", "-extfile", ext)
         name = "s3pkg-" + SecureRandom.hex(6)
         network = name + "-net"
-        env = {"MINIO_ROOT_USER" => SecureRandom.hex(10), "MINIO_ROOT_PASSWORD" => SecureRandom.hex(32)}
+        env = {"MINIO_ROOT_USER" => SecureRandom.hex(10), "MINIO_ROOT_PASSWORD" => SecureRandom.hex(32),
+               "MINIO_KMS_SECRET_KEY" => "river:" + Base64.strict_encode64(SecureRandom.random_bytes(32))}
         run("docker", "network", "create", network)
         begin
-          container = run(env, "docker", "run", "-d", "--pull=never", "--name", name, "--network", network,
+          container = run(env, "docker", "create", "--pull=never", "--name", name, "--network", network,
                           "-p", "127.0.0.1::9000", "--tmpfs", "/data:rw,size=1073741824",
                           "--mount", "type=bind,source=#{certs},target=/root/.minio/certs,readonly",
-                          "-e", "MINIO_ROOT_USER", "-e", "MINIO_ROOT_PASSWORD", "-e", "MINIO_BROWSER=off",
+                          "-e", "MINIO_ROOT_USER", "-e", "MINIO_ROOT_PASSWORD", "-e", "MINIO_BROWSER=off", "-e", "MINIO_KMS_SECRET_KEY",
                           IMAGE, "server", "/data", "--address", ":9000")
+          run("docker", "start", container)
           published = run("docker", "port", name, "9000/tcp")
           port = Integer(published.match(/\A127\.0\.0\.1:(\d+)\z/)[1])
           url = "https://localhost:#{port}"

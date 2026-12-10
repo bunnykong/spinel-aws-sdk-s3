@@ -1,6 +1,7 @@
 module Scenarios
   def self.get_object(c)
-    r = c.get_object(bucket: bucket, key: key, version_id: version, if_match: etag)
+    params = {bucket: bucket, key: key, version_id: version, if_match: etag}
+    r = c.get_object(params)
     row("get", [fields(r), OpenSSL::Digest::SHA256.hexdigest(r.body.read)])
     chunks = "".b
     ranged = c.get_object(bucket: bucket, key: key, range: "bytes=1-254") { |chunk| chunks << chunk }

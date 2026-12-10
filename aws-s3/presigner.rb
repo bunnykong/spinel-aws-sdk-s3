@@ -3,8 +3,8 @@
 module Aws
   module S3
     class Presigner
-      def initialize(client:)
-        @client = client
+      def initialize(options = {})
+        @client = options.fetch(:client)
       end
 
       def presigned_url(operation, params = {})
@@ -29,7 +29,7 @@ module Aws
                    pairs << ["versionId", params[:version_id]] if params[:version_id]
                    "GET"
                  when :put_object
-                   headers["x-amz-checksum-sha256"] = params[:checksum_sha256] if params[:checksum_sha256]
+                   headers = Checksums.upload_headers(params)
                    if params[:metadata]
                      params[:metadata].each { |k, v| headers["x-amz-meta-" + k.downcase] = v }
                    end
@@ -38,9 +38,7 @@ module Aws
                  when :upload_part
                    pairs << ["partNumber", params.fetch(:part_number).to_s]
                    pairs << ["uploadId", params.fetch(:upload_id)]
-                   if params[:checksum_algorithm]
-                     headers["x-amz-sdk-checksum-algorithm"] = params[:checksum_algorithm]
-                   end
+                   headers = Checksums.upload_headers(params)
                    "PUT"
                  else raise ArgumentError, "unsupported presign operation"
                  end
@@ -52,7 +50,7 @@ module Aws
         host += ":" + uri.port.to_s if uri.port != uri.default_port
         signed = headers.merge("host" => host)
         signed["content-type"] = params[:content_type] if operation == :put_object && params[:content_type]
-        qs = @client.signer.presign(method, uri.path, pairs, signed, params.fetch(:expires_in, 900), params.fetch(:time, Time.now))
+        qs = @client.signer.presign(method, uri.path, pairs, signed, params[:expires_in] || 900, params[:time] || Time.now)
         [address + "?" + qs, headers]
       end
     end

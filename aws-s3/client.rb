@@ -5,33 +5,42 @@ module Aws
     class Client
       attr_reader :signer
 
-      def initialize(region: ENV["AWS_REGION"], credentials: nil, access_key_id: nil, secret_access_key: nil,
-                     session_token: nil, endpoint: nil, force_path_style: false, max_attempts: 3, retry_mode: "standard",
-                     http_open_timeout: 15, http_read_timeout: 60, follow_redirects: false, ssl_ca_bundle: nil)
+      def initialize(options = {})
+        validate(options, %i[region credentials access_key_id secret_access_key session_token endpoint force_path_style
+                             max_attempts retry_mode http_open_timeout http_read_timeout follow_redirects ssl_ca_bundle])
+        region = options[:region] || ENV["AWS_REGION"]
         raise ArgumentError, "region is required" if region.to_s.empty?
-        creds = credentials || Credentials.new(access_key_id || ENV["AWS_ACCESS_KEY_ID"],
-                                                secret_access_key || ENV["AWS_SECRET_ACCESS_KEY"],
-                                                session_token || ENV["AWS_SESSION_TOKEN"])
+        creds = options[:credentials]
+        creds ||= if options[:access_key_id] || options[:secret_access_key]
+                    Credentials.new(options[:access_key_id], options[:secret_access_key], options[:session_token])
+                  else
+                    Credentials.new(ENV["AWS_ACCESS_KEY_ID"], ENV["AWS_SECRET_ACCESS_KEY"], ENV["AWS_SESSION_TOKEN"])
+                  end
         raise ArgumentError, "static S3 credentials are required" unless creds.set?
-        raise ArgumentError, "max_attempts must be positive" unless max_attempts.is_a?(Integer) && max_attempts >= 1
-        raise ArgumentError, "unknown retry mode" unless %w[legacy standard adaptive].include?(retry_mode)
+        attempts = options.fetch(:max_attempts, 3)
+        raise ArgumentError, "max_attempts must be positive" unless attempts.is_a?(Integer) && attempts >= 1
+        raise ArgumentError, "unknown retry mode" unless %w[legacy standard adaptive].include?(options.fetch(:retry_mode, "standard"))
         @signer = Signer.new(region, creds)
-        @path_style = force_path_style || !endpoint.nil?
+        endpoint = options[:endpoint]
+        @path_style = options[:force_path_style] || !endpoint.nil?
         host = region == "us-east-1" ? "s3.amazonaws.com" : "s3.#{region}.amazonaws.com"
+        host += ".cn" if region.start_with?("cn-")
         @endpoint = URI.parse(endpoint ? endpoint.to_s : "https://" + host)
         unless %w[http https].include?(@endpoint.scheme) && @endpoint.host && !@endpoint.userinfo && !@endpoint.query && !@endpoint.fragment
           raise ArgumentError, "endpoint must be an absolute HTTP(S) URL"
         end
-        @transport = Transport.new(@signer, http_open_timeout, http_read_timeout, max_attempts,
-                                   ssl_ca_bundle || ENV["AWS_CA_BUNDLE"])
+        @transport = Transport.new(@signer, options.fetch(:http_open_timeout, 15), options.fetch(:http_read_timeout, 60),
+                                   attempts, options[:ssl_ca_bundle] || ENV["AWS_CA_BUNDLE"])
       end
+
+      def inspect = "#<Aws::S3::Client>"
 
       def object_address(bucket, key = nil)
         raise ArgumentError, "bucket is required" if bucket.to_s.empty? || bucket.include?("/")
         raise ArgumentError, "key must have at least one byte" if key == ""
         host = @endpoint.host
         path = @endpoint.path.sub(%r{/\z}, "")
-        if @path_style || bucket.include?(".") || !bucket.match?(/\A[a-z0-9][a-z0-9-]+[a-z0-9]\z/)
+        if @path_style || !bucket.match?(/\A[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\z/)
           path += "/" + Signer.escape(bucket)
         else
           host = bucket + "." + host
@@ -41,64 +50,77 @@ module Aws
         @endpoint.scheme + "://" + host + (path.empty? ? "/" : path)
       end
 
-      def head_object(bucket:, key:, version_id: nil, part_number: nil, if_match: nil, checksum_mode: nil)
-        pairs = []
-        pairs << ["versionId", version_id] if version_id
-        pairs << ["partNumber", part_number.to_s] if part_number
-        headers = {}
-        headers["if-match"] = if_match if if_match
-        headers["x-amz-checksum-mode"] = checksum_mode if checksum_mode
-        Types::HeadObjectOutput.new(@transport.request("HEAD", object_address(bucket, key), pairs, headers, "", false))
+      def head_object(params = {})
+        validate(params, %i[bucket key version_id part_number if_match checksum_mode])
+        pairs = query_fields(params, version_id: "versionId", part_number: "partNumber")
+        headers = header_fields(params, if_match: "if-match", checksum_mode: "x-amz-checksum-mode")
+        Types::HeadObjectOutput.new(@transport.request("HEAD", target(params), pairs, headers, "", false))
       end
 
-      def get_object(bucket:, key:, version_id: nil, range: nil, if_match: nil, response_target: nil, &block)
-        pairs = []
-        pairs << ["versionId", version_id] if version_id
-        headers = {}
-        headers["range"] = range if range
-        headers["if-match"] = if_match if if_match
-        wire = @transport.request("GET", object_address(bucket, key), pairs, headers, "", false, response_target, &block)
+      def get_object(params = {}, &block)
+        validate(params, %i[bucket key version_id range if_match response_target])
+        pairs = query_fields(params, version_id: "versionId")
+        headers = header_fields(params, range: "range", if_match: "if-match")
+        wire = @transport.request("GET", target(params), pairs, headers, "", false, params[:response_target], &block)
         Types::GetObjectOutput.new(wire)
       end
 
-      def put_object(bucket:, key:, body: "", content_type: "application/octet-stream", cache_control: nil, metadata: {},
-                     server_side_encryption: nil, checksum_sha256: nil, if_none_match: nil, if_match: nil)
-        headers = {"content-type" => content_type}
-        headers["cache-control"] = cache_control if cache_control
-        headers["x-amz-server-side-encryption"] = server_side_encryption if server_side_encryption
-        headers["x-amz-checksum-sha256"] = checksum_sha256 if checksum_sha256
-        headers["if-none-match"] = if_none_match if if_none_match
-        headers["if-match"] = if_match if if_match
-        metadata.each { |k, v| headers["x-amz-meta-" + k.downcase] = v }
-        Types::PutObjectOutput.new(@transport.request("PUT", object_address(bucket, key), [], headers, body, false))
+      def put_object(params = {})
+        validate(params, %i[bucket key body content_type cache_control metadata server_side_encryption
+                            checksum_algorithm if_none_match if_match] + Checksums::NAMES.keys)
+        headers = header_fields(params, cache_control: "cache-control", server_side_encryption: "x-amz-server-side-encryption",
+                                if_match: "if-match", if_none_match: "if-none-match")
+        headers["content-type"] = params[:content_type] || "application/octet-stream"
+        headers.merge!(Checksums.upload_headers(params))
+        (params[:metadata] || {}).each { |k, v| headers["x-amz-meta-" + k.downcase] = v }
+        Types::PutObjectOutput.new(@transport.request("PUT", target(params), [], headers, params.fetch(:body, ""), false))
       end
 
-      def delete_object(bucket:, key:, version_id: nil)
-        pairs = []
-        pairs << ["versionId", version_id] if version_id
-        Types::DeleteObjectOutput.new(@transport.request("DELETE", object_address(bucket, key), pairs, {}, "", false))
+      def delete_object(params = {})
+        validate(params, %i[bucket key version_id])
+        pairs = query_fields(params, version_id: "versionId")
+        Types::DeleteObjectOutput.new(@transport.request("DELETE", target(params), pairs, {}, "", false))
       end
 
-      def copy_object(bucket:, key:, copy_source:, copy_source_if_match: nil, metadata_directive: nil,
-                      tagging_directive: nil, tagging: nil, checksum_algorithm: nil, if_match: nil, content_type: nil)
-        headers = {"x-amz-copy-source" => copy_source}
-        headers["x-amz-copy-source-if-match"] = copy_source_if_match if copy_source_if_match
-        headers["x-amz-metadata-directive"] = metadata_directive if metadata_directive
-        headers["x-amz-tagging-directive"] = tagging_directive if tagging_directive
-        headers["x-amz-tagging"] = tagging if tagging
-        headers["x-amz-checksum-algorithm"] = checksum_algorithm if checksum_algorithm
-        headers["if-match"] = if_match if if_match
-        headers["content-type"] = content_type if content_type
-        Types::CopyObjectOutput.new(@transport.request("PUT", object_address(bucket, key), [], headers, "", true))
+      def copy_object(params = {})
+        validate(params, %i[bucket key copy_source copy_source_if_match metadata_directive tagging_directive tagging
+                            checksum_algorithm if_match content_type])
+        headers = header_fields(params, copy_source_if_match: "x-amz-copy-source-if-match", metadata_directive: "x-amz-metadata-directive",
+                                tagging_directive: "x-amz-tagging-directive", tagging: "x-amz-tagging", if_match: "if-match",
+                                content_type: "content-type", checksum_algorithm: "x-amz-checksum-algorithm")
+        headers["x-amz-copy-source"] = params.fetch(:copy_source)
+        Types::CopyObjectOutput.new(@transport.request("PUT", target(params), [], headers, "", true))
       end
 
-      def list_objects_v2(bucket:, prefix: nil, continuation_token: nil, max_keys: nil)
-        pairs = [["list-type", "2"]]
-        pairs << ["prefix", prefix] if prefix
-        pairs << ["continuation-token", continuation_token] if continuation_token
-        pairs << ["max-keys", max_keys.to_s] if max_keys
-        Types::ListObjectsV2Output.new(@transport.request("GET", object_address(bucket), pairs, {}, "", true))
+      def list_objects_v2(params = {})
+        validate(params, %i[bucket prefix continuation_token max_keys])
+        pairs = [["list-type", "2"]] + query_fields(params, prefix: "prefix", max_keys: "max-keys")
+        pairs << ["continuation-token", params[:continuation_token]] if params[:continuation_token]
+        Types::ListObjectsV2Output.new(@transport.request("GET", object_address(params.fetch(:bucket)), pairs, {}, "", true))
       end
+
+      private
+
+      def validate(params, allowed)
+        params.each_key { |name| raise ArgumentError, "unexpected option #{name.inspect}" unless allowed.include?(name) }
+      end
+
+      def target(params)
+        key = params.fetch(:key)
+        raise ArgumentError, "key is required" if key.nil?
+        object_address(params.fetch(:bucket), key)
+      end
+
+      def header_fields(params, names)
+        headers = {}
+        names.each { |field, name| headers[name] = params[field].to_s unless params[field].nil? }
+        headers
+      end
+
+      def query_fields(params, names)
+        header_fields(params, names).to_a
+      end
+
     end
   end
 end

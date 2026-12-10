@@ -27,7 +27,7 @@ module Aws
         elsif body.is_a?(File) && body.stat.file?
           @file = body
           @start = body.pos
-          @size = body.size - @start
+          @size = [body.size - @start, 0].max
           digest = OpenSSL::Digest.new("SHA256")
           offset = @start
           # temporary: Spinel gap 5 (SPINEL-GAPS.md)
@@ -52,6 +52,30 @@ module Aws
       rescue StandardError
         close
         raise
+      end
+
+      def checksum(algorithm)
+        return Base64.strict_encode64([@sha256].pack("H*")) if algorithm == "SHA256"
+        unless %w[CRC32 SHA1].include?(algorithm)
+          raise ArgumentError, "supply a precomputed checksum for #{algorithm}"
+        end
+        digest = OpenSSL::Digest.new("SHA1") if algorithm == "SHA1"
+        crc = 0
+        if @file
+          @file.seek(@start)
+          while (part = @file.read(CHUNK)) && !part.empty?
+            if digest
+              digest.update(part)
+            else
+              crc = Zlib.crc32(part, crc)
+            end
+          end
+        elsif digest
+          digest.update(@text)
+        else
+          crc = Zlib.crc32(@text)
+        end
+        Base64.strict_encode64(digest ? digest.digest : [crc].pack("N"))
       end
 
       def attach(req)
@@ -104,11 +128,16 @@ module Aws
 
       def request(method, address, pairs, headers, body, xml, target = nil, &consumer)
         payload = Payload.new(body)
+        algorithm = headers["x-amz-sdk-checksum-algorithm"]
+        if algorithm
+          field = "x-amz-checksum-" + algorithm.downcase
+          headers[field] ||= payload.checksum(algorithm)
+        end
         uri = URI.parse(address)
         path = uri.path.empty? ? "/" : uri.path
         authority = uri.host
         authority += ":" + uri.port.to_s if uri.port != uri.default_port
-        query = Signer.query(pairs).join("&")
+        query = Signer.query(pairs)
         route = path + (query.empty? ? "" : "?" + query)
         attempt = 0
         delivered = false
@@ -159,11 +188,18 @@ module Aws
               output.rewind
               wire.body = output
               if xml || !success
-                raw = output.string
-                wire.root = REXML::Document.new(raw).root unless raw.strip.empty? || !raw.lstrip.start_with?("<")
+                raw = output.string.lstrip
+                begin
+                  wire.root = REXML::Document.new(raw).root if raw.start_with?("<")
+                rescue REXML::ParseException
+                  raise if success
+                end
               end
-              if !success || (xml && wire.root && wire.root.name == "Error")
-                raise Errors.from_response(status, wire.root, Context.new(wire))
+              # S3 can finish copy or completion with an error after sending its
+              # 200 header. The SDK presents this as a 500 in the error context.
+              wire.status_code = 500 if success && xml && wire.root && wire.root.name == "Error"
+              unless success && wire.status_code == status
+                raise Errors.from_response(wire.status_code, wire.root, Context.new(wire))
               end
               if temp
                 temp.close
@@ -180,7 +216,7 @@ module Aws
           rescue Errors::ServiceError => error
             status = error.context.http_response.status_code
             throttled = %w[SlowDown Throttling ThrottlingException RequestLimitExceeded RequestTimeout].include?(error.code)
-            raise unless status >= 500 || status == 429 || throttled || error.code == "InternalError"
+            raise unless status.between?(500, 599) || status == 429 || throttled || error.code == "InternalError"
             raise if attempt >= @attempts || delivered
           rescue IOError, SystemCallError, SocketError, Timeout::Error
             raise if attempt >= @attempts || delivered

@@ -4,16 +4,19 @@ These reductions ran on Spinel `faa18db1e4` and CRuby 4.0.7. Each block is a sta
 
 ## 1. TLS keywords on Net::HTTP.start
 
-CRuby reaches the closed loopback port and prints `Errno::ECONNREFUSED`. Spinel prints `ArgumentError` during option handling. The transport uses `Net::HTTP.new` and configures TLS before connecting.
+For each of `ca_file`, `cert_store` and `verify_mode`, CRuby prints the option name and `Errno::ECONNREFUSED`
+after reaching the closed loopback port. Spinel prints the option name and `ArgumentError`.
+The transport configures TLS on a `Net::HTTP.new` instance before connecting.
 
 ```ruby
-require 'openssl'
 require 'net/http'
-begin
-  Net::HTTP.start('127.0.0.1', 1, use_ssl: true, ca_file: 'ca.pem',
-                  cert_store: OpenSSL::X509::Store.new, verify_mode: OpenSSL::SSL::VERIFY_PEER) {}
-rescue StandardError => e
-  puts e.class
+require 'openssl'
+[{ca_file: 'ca.pem'}, {cert_store: OpenSSL::X509::Store.new}, {verify_mode: OpenSSL::SSL::VERIFY_PEER}].each do |opts|
+  begin
+    Net::HTTP.start('127.0.0.1', 1, use_ssl: true, **opts) {}
+  rescue StandardError => e
+    puts "#{opts.keys.first} #{e.class}"
+  end
 end
 ```
 

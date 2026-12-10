@@ -7,14 +7,31 @@ module Aws
     HttpResponse = Struct.new(:status_code, :headers, :body, :root)
     Context = Struct.new(:http_response)
 
+    module Checksums
+      NAMES = {
+        checksum_crc32: "CRC32", checksum_crc32c: "CRC32C", checksum_crc64nvme: "CRC64NVME",
+        checksum_sha1: "SHA1", checksum_sha256: "SHA256", checksum_sha512: "SHA512", checksum_md5: "MD5",
+        checksum_xxhash64: "XXHASH64", checksum_xxhash3: "XXHASH3", checksum_xxhash128: "XXHASH128"
+      }.freeze
+
+      def self.upload_headers(params)
+        headers = {}
+        headers["x-amz-sdk-checksum-algorithm"] = params[:checksum_algorithm] if params[:checksum_algorithm]
+        NAMES.each { |field, name| headers["x-amz-checksum-" + name.downcase] = params[field] if params[field] }
+        headers
+      end
+    end
+
     module XML
       def self.text(node, name)
-        node.elements[name]&.text
+        element = node.elements[name]
+        element && (element.text || "")
       end
 
       def self.time(node, name)
         value = text(node, name)
-        value && Time.iso8601(value)
+        # The SDK represents XML timestamps as floating-point epoch seconds.
+        value && Time.at(Time.iso8601(value).to_f).utc
       end
 
       def self.integer(node, name)
@@ -26,20 +43,20 @@ module Aws
     module Types
       class Checksum
         def initialize(headers)
-          @headers = headers
+          @checksums = headers
         end
 
-        def checksum_crc32 = @headers["x-amz-checksum-crc32"]
-        def checksum_crc32c = @headers["x-amz-checksum-crc32c"]
-        def checksum_crc64nvme = @headers["x-amz-checksum-crc64nvme"]
-        def checksum_sha1 = @headers["x-amz-checksum-sha1"]
-        def checksum_sha256 = @headers["x-amz-checksum-sha256"]
-        def checksum_sha512 = @headers["x-amz-checksum-sha512"]
-        def checksum_md5 = @headers["x-amz-checksum-md5"]
-        def checksum_xxhash64 = @headers["x-amz-checksum-xxhash64"]
-        def checksum_xxhash3 = @headers["x-amz-checksum-xxhash3"]
-        def checksum_xxhash128 = @headers["x-amz-checksum-xxhash128"]
-        def checksum_type = @headers["x-amz-checksum-type"]
+        def checksum_crc32 = @checksums["x-amz-checksum-crc32"]
+        def checksum_crc32c = @checksums["x-amz-checksum-crc32c"]
+        def checksum_crc64nvme = @checksums["x-amz-checksum-crc64nvme"]
+        def checksum_sha1 = @checksums["x-amz-checksum-sha1"]
+        def checksum_sha256 = @checksums["x-amz-checksum-sha256"]
+        def checksum_sha512 = @checksums["x-amz-checksum-sha512"]
+        def checksum_md5 = @checksums["x-amz-checksum-md5"]
+        def checksum_xxhash64 = @checksums["x-amz-checksum-xxhash64"]
+        def checksum_xxhash3 = @checksums["x-amz-checksum-xxhash3"]
+        def checksum_xxhash128 = @checksums["x-amz-checksum-xxhash128"]
+        def checksum_type = @checksums["x-amz-checksum-type"]
 
         def self.xml_headers(node)
           values = {}
@@ -56,7 +73,8 @@ module Aws
         attr_reader :context
 
         def initialize(response)
-          super(response.headers)
+          @headers = response.headers
+          super(@headers)
           @context = Context.new(response)
         end
 

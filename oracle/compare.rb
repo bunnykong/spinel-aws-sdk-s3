@@ -29,6 +29,26 @@ module Comparison
     env["S3_ETAG"] = obj.etag
     env["S3_VERSION"] = obj.version_id
     %w[amber jade zircon].each { |k| c.put_object(bucket: bucket, key: "listing/#{k} + é", body: k) }
+    if operations.include?("list_object_versions")
+      history = "history/extra + é"
+      %w[first second].each { |body| c.put_object(bucket: bucket, key: history, body: body) }
+      c.delete_object(bucket: bucket, key: history)
+      c.put_object(bucket: bucket, key: "history/zircon", body: "third")
+    end
+    if operations.include?("get_object_tagging")
+      tagged = c.put_object(bucket: bucket, key: "fixtures/tagged", body: "past", tagging: "river=blue")
+      c.put_object(bucket: bucket, key: "fixtures/tagged", body: "latest", tagging: "river=green")
+      env["S3_TAG_VERSION"] = tagged.version_id
+    end
+    if operations.include?("get_object_attributes") || operations.include?("head_object")
+      name = "fixtures/multipart"
+      id = c.create_multipart_upload(bucket: bucket, key: name, checksum_algorithm: "SHA256").upload_id
+      parts = [bytes * 5120, bytes].each_with_index.map do |body, i|
+        part = c.upload_part(bucket: bucket, key: name, upload_id: id, part_number: i + 1, body: body, checksum_algorithm: "SHA256")
+        {etag: part.etag, checksum_sha256: part.checksum_sha256, part_number: i + 1}
+      end
+      c.complete_multipart_upload(bucket: bucket, key: name, upload_id: id, multipart_upload: {parts: parts})
+    end
     if operations.any? { |op| op.start_with?("presigned") }
       env["S3_PRESIGN_UPLOAD"] = c.create_multipart_upload(bucket: bucket, key: "writes/presigned-parts").upload_id
     end
@@ -44,15 +64,19 @@ module Comparison
     File.open(path, "rb") { |io| c.put_object(bucket: bucket, key: "fixtures/twenty", body: io) }
   end
 
-  def self.capture(env, command)
+  def self.capture(env, command, memory_label = nil)
     out, err, status = Open3.capture3(env, *command)
     unless status.success?
       message = err.lines.grep(/error|failed|undefined|invalid|mismatch|expected|exception|refused|unsupported|uninitialized/i).first(3)
       detail = message.join.strip[0, 900]
       [env["AWS_ACCESS_KEY_ID"], env["AWS_SECRET_ACCESS_KEY"]].compact.each { |s| detail = detail.gsub(s, "[redacted]") }
-      raise "#{File.basename(command.first)} #{command.last} exit #{status.exitstatus || status.termsig}: #{detail}"
+      raise "#{File.basename(command[-2])} #{command.last} exit #{status.exitstatus || status.termsig}: #{detail}"
     end
-    warn "#{File.basename(command[2])} #{err[/peak_rss_bytes=\d+/]}" if command.first == "python3" && status.success?
+    if memory_label
+      measurement = err[/peak_rss_bytes=\d+/]
+      raise "missing peak RSS for #{memory_label}" unless measurement
+      warn "stream_get #{memory_label} #{measurement}"
+    end
     out
   end
 
@@ -66,16 +90,16 @@ module Comparison
       MinioLab.with_server do |env|
         c = client(env)
         seed(env, c, operations)
-        commands = [[RbConfig.ruby, File.join(__dir__, "gem_runner.rb")],
-                    [RbConfig.ruby, "-I" + ROOT, runner], [bin]]
+        commands = {"gem" => [RbConfig.ruby, File.join(__dir__, "gem_runner.rb")],
+                    "package-cruby" => [RbConfig.ruby, "-I" + ROOT, runner], "spinel" => [bin]}
         failures = []
         operations.each do |op|
           begin
-            rows = commands.map do |command|
+            rows = commands.map do |mode, command|
               c.delete_object(bucket: env.fetch("S3_BUCKET"), key: "writes/bytes") if op == "put_object"
               run = command + [op]
               run = ["python3", File.join(__dir__, "peak_rss.py")] + run if op == "stream_get"
-              output = capture(env, run)
+              output = capture(env, run, op == "stream_get" ? mode : nil)
               raise "empty scenario output" if output.empty?
               output.lines.map { |line| JSON.parse(line) }
             end
@@ -95,4 +119,4 @@ module Comparison
   end
 end
 
-Comparison.run(ARGV.empty? ? Comparison::OPS : ARGV)
+Comparison.run(ARGV.empty? ? Comparison::OPS : ARGV) if $PROGRAM_NAME == __FILE__

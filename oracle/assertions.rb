@@ -15,6 +15,11 @@ module Scenarios
     puts JSON.generate([label, values])
   end
 
+  def self.loopback!(endpoint)
+    uri = URI.parse(endpoint)
+    check("local oracle endpoint", %w[localhost 127.0.0.1].include?(uri.hostname) && uri.scheme == "https" && !uri.userinfo)
+  end
+
   def self.status(response)
     response.context.http_response.status_code
   end
@@ -33,6 +38,19 @@ module Scenarios
   def self.version = ENV.fetch("S3_VERSION")
   def self.etag = ENV.fetch("S3_ETAG")
   def self.small = (0..255).to_a.pack("C*") * 4
+
+  def self.checksums(r)
+    [r.checksum_crc32, r.checksum_crc32c, r.checksum_crc64nvme, r.checksum_sha1, r.checksum_sha256,
+     r.checksum_sha512, r.checksum_md5, r.checksum_xxhash64, r.checksum_xxhash3, r.checksum_xxhash128]
+  end
+
+  def self.xml_time(r, value)
+    body = r.context.http_response.body
+    body.rewind
+    raw = body.read
+    match = raw.match(/<LastModified>([^<]+)<\/LastModified>/)
+    check("parsed timestamp matches XML", match && Time.at(Time.iso8601(match[1]).to_f).utc.iso8601(9) == value.utc.iso8601(9))
+  end
 
   def self.fields(r)
     [status(r), r.content_length, r.etag, r.version_id, r.checksum_crc64nvme, r.checksum_sha256,
