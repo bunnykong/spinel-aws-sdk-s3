@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "time"
+require "json"
 require "rexml/document"
 
 module Aws
@@ -31,6 +32,8 @@ module Aws
     end
     alias to_hash to_h
 
+    def to_json(*args) = to_h.to_json(*args)
+
     def self.unwrap(value)
       case value
       when Struct then value.to_h
@@ -43,7 +46,7 @@ module Aws
 
   module S3
     HttpResponse = Struct.new(:status_code, :headers, :body, :root)
-    Context = Struct.new(:http_response, :params, :operation_name, :client)
+    Context = Struct.new(:http_response, :params, :operation_name, :client, :retries, :checksum_validated)
 
     module Results
       def self.decode(op, wire, params)
@@ -75,7 +78,8 @@ module Aws
       def self.header_value(ref, value)
         return nil unless value
         case ref.type
-        when :timestamp then Time.parse(value).utc
+        when :timestamp
+          value.match?(/\A-?\d+(?:\.\d+)?\z/) ? Time.at(value.to_f).getlocal(0) : Time.parse(value).getlocal(0)
         when :integer, :long then value.to_i
         when :boolean then value == "true"
         else value
@@ -104,7 +108,8 @@ module Aws
           root.elements.each(path) { |node| list << xml_value(item, node, decode_keys) } if root
           list
         else
-          node = root && root.elements[ref.wire]
+          node = nil
+          root.elements.each(ref.wire) { |element| node = element } if root
           node && xml_value(ref, node, decode_keys)
         end
       end
@@ -113,6 +118,7 @@ module Aws
         return structure(ref.shape, node, decode_keys) if ref.type == :structure
         # The gem's REXML event adapter emits text events, skipping CDATA.
         text = node.texts.reject { |t| t.is_a?(REXML::CData) }.map(&:value).join
+        return nil if text.empty? && ref.type != :string
         case ref.type
         when :integer, :long then text.to_i
         when :boolean then text == "true"
@@ -142,25 +148,21 @@ module Seahorse
       end
 
       def [](name) = @data[name]
+      def values_at(*indexes) = @data.values_at(*indexes)
       def to_h = @data.to_h
+      def to_json(*args) = @data.to_json(*args)
       alias to_hash to_h
       def count(*args, &block) = @data.count(*args, &block)
       def key?(name) = @data.key?(name)
       def members = @data.members
       def empty? = @data.empty?
       def error = nil
+      def checksum_validated = @context.checksum_validated
+      def on_success
+        yield self if successful?
+        self
+      end
       def successful? = @context.http_response.status_code.between?(200, 299)
-
-      def respond_to?(name, private_methods = false)
-        key = name.is_a?(String) ? name.to_sym : name
-        return Aws::S3::Shapes::MEMBERS.fetch(@model.output).key?(key) if Aws::S3::Shapes::OUTPUT_FIELDS.include?(key)
-        self.class.public_method_defined?(key) || (private_methods && (self.class.method_defined?(key) || self.class.private_method_defined?(key)))
-      end
-
-      def read_member(name)
-        raise NoMethodError, "undefined response reader #{name}" unless Aws::S3::Shapes::MEMBERS.fetch(@model.output).key?(name)
-        @data[name]
-      end
 
       def next_page?
         return !!@data[@model.more] if @model.more

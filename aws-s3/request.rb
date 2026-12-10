@@ -10,7 +10,9 @@ module Aws
         if input.is_a?(Struct)
           expected = "Aws::S3::Types::#{shape}"
           raise ArgumentError, "expected #{path} to be a Hash or #{expected}" unless Types.accepts?(shape, input)
-          input = input.to_h
+          fields = {}
+          input.each_pair { |key, value| fields[key] = value }
+          input = fields
         end
         raise ArgumentError, "expected #{path} to be a Hash" unless input.is_a?(Hash)
         members = Shapes::MEMBERS.fetch(shape)
@@ -19,9 +21,10 @@ module Aws
           raise ArgumentError, "missing required parameter #{path}[:#{ref.name}]" if ref.required && input[ref.name].nil?
         end
         input.each do |key, value|
+          next if value.nil?
           ref = members[key]
           raise ArgumentError, "unexpected parameter #{path}[#{key.inspect}]" unless ref
-          result[key] = convert(ref, value, "#{path}[#{key.inspect}]") unless value.nil?
+          result[key] = convert(ref, value, "#{path}[#{key.inspect}]")
         end
         result
       end

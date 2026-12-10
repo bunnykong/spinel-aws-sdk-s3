@@ -7,6 +7,7 @@ require "zlib"
 module Aws
   module S3
     class Checksum
+      attr_reader :name
       PRIORITY = %w[CRC32 CRC32C CRC64NVME SHA1 SHA256].freeze
 
       # Keep the reflected remainder in two 32-bit words so CRC64 never

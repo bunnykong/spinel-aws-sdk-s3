@@ -23,7 +23,7 @@ module Aws
         return false unless Shapes::CLOCK_ERRORS.include?(code) && headers["date"]
         correction = Time.httpdate(headers["date"]).to_i - Time.now.to_i
         return false unless correction.abs > 300
-        @lock.synchronize { @clock_offsets[host] = correction }
+        @lock.synchronize { @clock_offsets[host] = correction } if !@legacy && @config.correct_clock_skew
         true
       rescue ArgumentError
         false

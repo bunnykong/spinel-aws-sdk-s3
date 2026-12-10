@@ -63,9 +63,26 @@ module Aws
     module Errors
       class ServiceError < Aws::Errors::ServiceError; end
 
+      class InvalidObjectState < ServiceError
+        attr_reader :data
+
+        def initialize(context, message, code: nil)
+          super(context, message, code: code)
+          node = Errors.error_node(context&.http_response&.root)
+          @data = Results.structure(:InvalidObjectState, node, false) || Types::InvalidObjectState.new
+        end
+
+        def storage_class = @data.storage_class
+        def access_tier = @data.access_tier
+      end
+
+      def self.error_node(root)
+        root && root.name == "ErrorResponse" ? root.elements["Error"] : root
+      end
+
       def self.from_response(wire, context)
         # temporary: Spinel gap 2 (SPINEL-GAPS.md)
-        root = wire.root
+        root = error_node(wire.root)
         code = root && root.elements["Code"]&.text
         message = root && root.elements["Message"]&.text
         status = wire.status_code

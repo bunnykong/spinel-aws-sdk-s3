@@ -46,6 +46,10 @@ unsupported("high-level transfer API", "TransferManager") { Aws::S3::TransferMan
 unsupported("high-level resource API", "Resource") { Aws::S3::Resource.new(client: client) }
 unsupported("bad integer", "max_keys") { client.list_objects_v2(bucket: "orchard", max_keys: "several") }
 unsupported("bad time", "if_modified_since") { client.head_object(params.merge(if_modified_since: "unknown")) }
-unsupported("ignored range", "Content-Range") do
-  peer_client("ignored-resume", {max_attempts: 2}).get_object(params) { |_chunk| }
+begin
+  peer_client("ignored-resume", {max_attempts: 2}).get_object(params.merge(if_match: '"stable"')) { |_chunk| }
+  raise "ignored resume offset"
+rescue Seahorse::Client::NetworkingError => e
+  raise unless e.message.include?("Content-Range")
+  puts JSON.generate(["ignored range", e.class.name])
 end

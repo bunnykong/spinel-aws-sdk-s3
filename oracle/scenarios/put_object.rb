@@ -17,10 +17,15 @@ module Scenarios
         begin
           cursor_client.put_object(bucket: bucket, key: "writes/bytes", body: io)
           raise "positioned upload replaced the object"
-        rescue Seahorse::Client::NetworkingError => error
+        rescue Seahorse::Client::NetworkingError, ArgumentError => error
           retained = c.head_object(bucket: bucket, key: "writes/bytes")
           check("positioned upload preserved current version", retained.version_id == r.version_id)
-          row("positioned IO", [error.class.name, retained.etag, io.pos, io.read])
+          if defined?(Aws::S3::Payload)
+            check("positioned body rejected before sending", error.is_a?(ArgumentError) && io.pos == 3)
+          else
+            check("SDK observed incomplete upload", error.is_a?(Seahorse::Client::NetworkingError) && io.pos == small.bytesize)
+          end
+          row("positioned IO preserved stored version", [retained.etag, retained.version_id == r.version_id])
         end
       end
     end

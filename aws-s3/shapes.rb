@@ -491,6 +491,10 @@ module Aws
           expected_bucket_owner: Member.new(:expected_bucket_owner, :header, "x-amz-expected-bucket-owner", :string, :AccountId, false, nil),
           checksum_mode: Member.new(:checksum_mode, :header, "x-amz-checksum-mode", :string, :ChecksumMode, false, nil),
         }.freeze,
+        InvalidObjectState: {
+          storage_class: Member.new(:storage_class, :body, "StorageClass", :string, :StorageClass, false, nil),
+          access_tier: Member.new(:access_tier, :body, "AccessTier", :string, :IntelligentTieringAccessTier, false, nil),
+        }.freeze,
         ListObjectVersionsOutput: {
           is_truncated: Member.new(:is_truncated, :body, "IsTruncated", :boolean, :IsTruncated, false, nil),
           key_marker: Member.new(:key_marker, :body, "KeyMarker", :string, :KeyMarker, false, nil),

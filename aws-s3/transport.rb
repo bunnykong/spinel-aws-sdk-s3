@@ -16,7 +16,7 @@ module Aws
       attr_reader :size, :sha256
       CHUNK = 64 * 1024
 
-      def initialize(body)
+      def initialize(body, calculate_checksum)
         @text = ""
         @file = nil
         @owned = nil
@@ -25,13 +25,17 @@ module Aws
           @reopened = File.open(body.path, "rb")
           body = @reopened
         end
+        regular = body.is_a?(File) && body.stat.file?
+        rewindable = regular || body.is_a?(StringIO) || body.is_a?(Tempfile)
+        if rewindable && !body.pos.zero? && !calculate_checksum
+          raise ArgumentError, "rewind a positioned upload body or request an automatic checksum"
+        end
         if body.is_a?(String)
           @text = body
           @size = body.bytesize
           @sha256 = OpenSSL::Digest::SHA256.hexdigest(body)
-        elsif body.is_a?(File) && body.stat.file?
+        elsif regular
           @file = body
-          check_position(body)
           @size = body.size
           digest = OpenSSL::Digest.new("SHA256")
           offset = 0
@@ -43,7 +47,7 @@ module Aws
           end
           @sha256 = digest.hexdigest
         else
-          check_position(body) if body.is_a?(StringIO) || body.is_a?(Tempfile)
+          body.rewind if rewindable
           @owned = Tempfile.create("s3-upload", binmode: true)
           @file = @owned
           digest = OpenSSL::Digest.new("SHA256")
@@ -60,17 +64,12 @@ module Aws
         raise
       end
 
-      def check_position(io)
-        return if io.pos.zero?
-        # The SDK declares the full IO size. A suffix would be a different
-        # object, so detect the short body before writing any bytes to S3.
-        io.seek(0, IO::SEEK_END)
-        raise Seahorse::Client::NetworkingError.new(EOFError.new("rewind the upload body before sending it"))
-      end
-
       def checksum(algorithm)
         unless %w[CRC32 SHA1 SHA256].include?(algorithm)
-          raise ArgumentError, "unsupported upload checksum #{algorithm.inspect}; supply a precomputed checksum"
+          if %w[CRC32C CRC64NVME].include?(algorithm)
+            raise ArgumentError, "CRC32C and CRC64NVME requires CRT support - install the aws-crt gem"
+          end
+          raise ArgumentError, "#{algorithm} is not a supported checksum algorithm."
         end
         return Base64.strict_encode64([@sha256].pack("H*")) if algorithm == "SHA256"
         digest = Checksum.new(algorithm)
@@ -144,14 +143,16 @@ module Aws
       def request(request, address, context, target = nil, &consumer)
         uri = URI.parse(address)
         headers = request.headers.dup
-        payload = Payload.new(request.body)
+        algorithm = headers["x-amz-sdk-checksum-algorithm"]
+        calculate_checksum = algorithm && !headers.keys.any? { |k| k.start_with?("x-amz-checksum-") }
+        payload = Payload.new(request.body, calculate_checksum)
         if headers["content-length"] && headers["content-length"].to_i != payload.size
           raise ArgumentError, "content_length must equal the upload body size"
         end
-        algorithm = headers["x-amz-sdk-checksum-algorithm"]
-        if algorithm && !headers.keys.any? { |k| k.start_with?("x-amz-checksum-") }
+        if calculate_checksum
+          headers["x-amz-sdk-checksum-algorithm"] = algorithm.upcase
           checksum_header = "x-amz-checksum-" + algorithm.downcase
-          headers[checksum_header] ||= payload.checksum(algorithm)
+          headers[checksum_header] ||= payload.checksum(algorithm.upcase)
         end
         attempts = @config.retry_mode == "legacy" ? @config.retry_limit + 1 : @config.max_attempts
         attempt = 1
@@ -164,6 +165,7 @@ module Aws
           throttled = false
           retry_after = nil
           begin
+            context.retries = attempt - 1
             @policy.before_send
             req = build_request(request.model.verb, uri, pairs, headers, payload)
             wire = nil
@@ -176,11 +178,21 @@ module Aws
             return wire
           rescue Errors::ServiceError => error
             response = context.http_response
+            if resume_at && response.status_code == 412 && !request.headers["if-match"]
+              raise Seahorse::Client::NetworkingError.new(error)
+            end
             if response.status_code == 307 && @config.follow_redirects && !redirected && response.headers["location"]
               redirected = true
+              begin
+                location = URI.parse(response.headers["location"])
+              rescue URI::InvalidURIError
+                raise ArgumentError, "invalid S3 redirect Location"
+              end
+              unless %w[http https].include?(location.scheme) && !location.host.to_s.empty?
+                raise ArgumentError, "S3 redirect Location must be an absolute HTTP(S) URL"
+              end
               unless uri.hostname.include?("fips")
-                uri = URI.join(uri.to_s, response.headers.fetch("location"))
-                raise ArgumentError, "unsupported S3 redirect scheme" unless %w[http https].include?(uri.scheme)
+                uri = location
                 pairs = URI.decode_www_form(uri.query || "")
               end
               next
@@ -203,21 +215,22 @@ module Aws
             raise error if cost.zero?
           rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
             @policy.record(false)
-            if attempt >= attempts || reader.delivered_range_block? || error.is_a?(OpenSSL::SSL::SSLError)
+            if attempt >= attempts || reader.delivered_range_block? || reader.cannot_reset? ||
+               error.is_a?(ResponseReader::InvalidResume) || error.is_a?(OpenSSL::SSL::SSLError)
               raise Seahorse::Client::NetworkingError.new(error)
             end
             cost = @policy.checkout(true, false)
             raise Seahorse::Client::NetworkingError.new(error) if cost.zero?
             if reader.resumable?
-              if error.is_a?(Seahorse::Client::NetHttp::Handler::TruncatedBodyError)
-                resume_at = reader.received
-                headers["range"] = "bytes=#{resume_at}-"
-              elsif reader.callback?
+              if reader.callback? && !resume_at && !error.is_a?(Seahorse::Client::NetHttp::Handler::TruncatedBodyError)
                 raise Plugins::NonRetryableStreamingError.new(error)
-              else
-                resume_at = nil
-                headers.delete("range")
               end
+              headers["if-match"] ||= reader.etag
+              unless headers["if-match"] && reader.remaining?
+                raise Seahorse::Client::NetworkingError.new(ResponseReader::InvalidResume.new("resumed GET requires an ETag and original length"))
+              end
+              resume_at = reader.received
+              headers["range"] = "bytes=#{resume_at}-"
             end
           end
           @policy.backoff(attempt, throttled, retry_after)

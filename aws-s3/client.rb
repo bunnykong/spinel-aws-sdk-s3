@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
+require_relative "profile"
+
 module Aws
   module S3
     Config = Struct.new(:region, :credentials, :endpoint, :force_path_style, :retry_mode,
                         :max_attempts, :retry_limit, :http_open_timeout, :http_read_timeout, :follow_redirects, :ssl_ca_bundle, :use_accelerate_endpoint,
-                        :use_dualstack_endpoint, :use_fips_endpoint, :request_checksum_calculation, :response_checksum_validation)
+                        :use_dualstack_endpoint, :use_fips_endpoint, :request_checksum_calculation, :response_checksum_validation,
+                        :s3_us_east_1_regional_endpoint, :correct_clock_skew)
 
     class Resource
       def initialize(*)
@@ -24,22 +27,25 @@ module Aws
       def initialize(options = {})
         allowed = %i[region credentials access_key_id secret_access_key session_token endpoint force_path_style
                      max_attempts retry_limit retry_mode http_open_timeout http_read_timeout follow_redirects ssl_ca_bundle
-                     use_accelerate_endpoint use_dualstack_endpoint use_fips_endpoint request_checksum_calculation response_checksum_validation]
+                     use_accelerate_endpoint use_dualstack_endpoint use_fips_endpoint request_checksum_calculation response_checksum_validation
+                     s3_us_east_1_regional_endpoint profile ignore_configured_endpoint_urls correct_clock_skew]
         options.each_key { |k| raise ArgumentError, "unsupported client option #{k.inspect}" unless allowed.include?(k) }
-        region = options[:region] || ENV["AWS_REGION"] || ENV["AWS_DEFAULT_REGION"]
+        profile = Profile.new(options)
+        region = profile.region
         raise Aws::Errors::MissingRegionError, "missing region" if region.to_s.empty?
-        if options[:credentials] && !options[:credentials].is_a?(Credentials)
-          raise ArgumentError, "unsupported credentials provider; expected Aws::Credentials"
-        end
-        pair = Credentials.new(options[:access_key_id], options[:secret_access_key], options[:session_token])
-        creds = options[:credentials] || (pair.set? ? pair : Credentials.new(ENV["AWS_ACCESS_KEY_ID"], ENV["AWS_SECRET_ACCESS_KEY"], ENV["AWS_SESSION_TOKEN"]))
-        @custom_endpoint = !options[:endpoint].nil?
+        creds = profile.credentials
+        endpoint = profile.endpoint
+        @custom_endpoint = !endpoint.nil?
         alias_region = !options.key?(:endpoint) && (region.start_with?("fips-") || region.end_with?("-fips"))
         config_region = alias_region ? region.sub(/\Afips-/, "").sub(/-fips\z/, "") : region
         signing_region = config_region == "aws-global" ? "us-east-1" : config_region
         @signer = Signer.new(signing_region, creds)
-        fips = options[:use_fips_endpoint] || alias_region
-        uri = URI.parse(@custom_endpoint ? options[:endpoint].to_s : "https://" + regional_host(signing_region, fips))
+        fips = profile.flag(:use_fips_endpoint, "AWS_USE_FIPS_ENDPOINT") || alias_region
+        east = profile.setting(:s3_us_east_1_regional_endpoint, "AWS_S3_US_EAST_1_REGIONAL_ENDPOINT", "legacy")
+        unless options.key?(:s3_us_east_1_regional_endpoint) || %w[legacy regional].include?(east)
+          raise ArgumentError, "s3_us_east_1_regional_endpoint must be legacy or regional"
+        end
+        uri = URI.parse(@custom_endpoint ? endpoint.to_s : "https://" + regional_host(signing_region, fips, false, east))
         unless %w[http https].include?(uri.scheme) && uri.host && !uri.userinfo && !uri.query && !uri.fragment
           raise ArgumentError, "endpoint must be an absolute HTTP(S) URL"
         end
@@ -49,9 +55,10 @@ module Aws
                              options.fetch(:retry_limit, 3), options.fetch(:http_open_timeout, 15),
                              options.fetch(:http_read_timeout, 60), options.fetch(:follow_redirects, true),
                              options[:ssl_ca_bundle] || ENV["AWS_CA_BUNDLE"], options[:use_accelerate_endpoint] || false,
-                             options[:use_dualstack_endpoint] || false, fips,
+                             profile.flag(:use_dualstack_endpoint, "AWS_USE_DUALSTACK_ENDPOINT"), fips,
                              checksum_setting(options, :request_checksum_calculation, "when_required"),
-                             checksum_setting(options, :response_checksum_validation, "when_supported"))
+                             checksum_setting(options, :response_checksum_validation, "when_supported"),
+                             east, profile.flag(:correct_clock_skew, "AWS_CORRECT_CLOCK_SKEW", true))
         @transport = Transport.new(@signer, @config)
       end
 
@@ -103,15 +110,17 @@ module Aws
       end
 
       def call(operation, input, &block)
-        target = input[:response_target] if operation == :get_object
-        args = operation == :get_object ? input.reject { |k, _| k == :response_target } : input
-        request = Request.new(operation, args, false, @config)
+        if operation == :get_object && input.is_a?(Hash) && input.key?(:response_target)
+          target = input[:response_target]
+          input = input.reject { |k, _| k == :response_target }
+        end
+        request = Request.new(operation, input, false, @config)
         params = request.params
         address = request_address(request)
-        context = Context.new(nil, params, operation, self)
+        context = Context.new(nil, params, operation, self, 0)
         wire = @transport.request(request, address, context, target, &block)
         data = Results.decode(request.model, wire, params)
-        Seahorse::Client::Response.new(data, context, request.model)
+        Seahorse::Client::Response.build(data, context, request.model)
       end
 
       private
@@ -143,9 +152,9 @@ module Aws
         !uri.hostname.match?(/\A\d+\.\d+\.\d+\.\d+\z/) && !uri.hostname.include?(":")
       end
 
-      def regional_host(region, fips, dual = false)
+      def regional_host(region, fips, dual = false, east = "legacy")
         unless fips || dual
-          return "s3.amazonaws.com" if region == "us-east-1"
+          return "s3.amazonaws.com" if region == "us-east-1" && east == "legacy"
           return Shapes::LEGACY_FIPS_HOSTS[region] if Shapes::LEGACY_FIPS_HOSTS.key?(region)
         end
         suffix = case region

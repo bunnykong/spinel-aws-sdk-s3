@@ -118,11 +118,15 @@ class ConformancePeer
     reply = response(label, count, method, route, headers)
     return unless reply
     status, fields, data = reply
-    fields = {"Content-Length" => data.bytesize.to_s, "Connection" => "close"}.merge(fields)
+    chunked = fields["Transfer-Encoding"] == "chunked"
+    fields = {"Connection" => "close"}.merge(fields)
+    fields["Content-Length"] ||= data.bytesize.to_s unless chunked
     s.write("HTTP/1.1 #{status} Test\r\n")
     fields.each { |k,v| s.write("#{k}: #{v}\r\n") }
     s.write("\r\n")
-    s.write(data) unless method == "HEAD" || [204, 304].include?(status)
+    unless method == "HEAD" || [204, 304].include?(status)
+      s.write(chunked ? "#{data.bytesize.to_s(16)}\r\n#{data}\r\n0\r\n\r\n" : data)
+    end
   end
 
   def failure(code, status)

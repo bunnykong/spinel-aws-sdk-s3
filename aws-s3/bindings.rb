@@ -626,6 +626,13 @@ module Aws
         def expected_bucket_owner = self[:expected_bucket_owner]
         def checksum_mode = self[:checksum_mode]
       end
+      class InvalidObjectState < Struct.new(
+        :storage_class, :access_tier,
+        keyword_init: true)
+        include Aws::Structure
+        def storage_class = self[:storage_class]
+        def access_tier = self[:access_tier]
+      end
       class ListObjectVersionsOutput < Struct.new(
         :is_truncated, :key_marker, :version_id_marker, :next_key_marker, :next_version_id_marker,
         :versions, :delete_markers, :name, :prefix, :delimiter,
@@ -1032,6 +1039,7 @@ module Aws
         when :GetObjectTaggingRequest then value.is_a?(GetObjectTaggingRequest)
         when :HeadObjectOutput then value.is_a?(HeadObjectOutput)
         when :HeadObjectRequest then value.is_a?(HeadObjectRequest)
+        when :InvalidObjectState then value.is_a?(InvalidObjectState)
         when :ListObjectVersionsOutput then value.is_a?(ListObjectVersionsOutput)
         when :ListObjectVersionsRequest then value.is_a?(ListObjectVersionsRequest)
         when :ListObjectsV2Output then value.is_a?(ListObjectsV2Output)
@@ -1088,6 +1096,7 @@ module Aws
         when :GetObjectTaggingRequest then GetObjectTaggingRequest.new(**values)
         when :HeadObjectOutput then HeadObjectOutput.new(**values)
         when :HeadObjectRequest then HeadObjectRequest.new(**values)
+        when :InvalidObjectState then InvalidObjectState.new(**values)
         when :ListObjectVersionsOutput then ListObjectVersionsOutput.new(**values)
         when :ListObjectVersionsRequest then ListObjectVersionsRequest.new(**values)
         when :ListObjectsV2Output then ListObjectsV2Output.new(**values)
@@ -2114,87 +2123,1014 @@ end
 module Seahorse
   module Client
     class Response
-      def abort_date = read_member(:abort_date)
-      def abort_rule_id = read_member(:abort_rule_id)
-      def accept_ranges = read_member(:accept_ranges)
-      def archive_status = read_member(:archive_status)
-      def body = read_member(:body)
-      def bucket = read_member(:bucket)
-      def bucket_key_enabled = read_member(:bucket_key_enabled)
-      def cache_control = read_member(:cache_control)
-      def checksum = read_member(:checksum)
-      def checksum_algorithm = read_member(:checksum_algorithm)
-      def checksum_crc32 = read_member(:checksum_crc32)
-      def checksum_crc32c = read_member(:checksum_crc32c)
-      def checksum_crc64nvme = read_member(:checksum_crc64nvme)
-      def checksum_md5 = read_member(:checksum_md5)
-      def checksum_sha1 = read_member(:checksum_sha1)
-      def checksum_sha256 = read_member(:checksum_sha256)
-      def checksum_sha512 = read_member(:checksum_sha512)
-      def checksum_type = read_member(:checksum_type)
-      def checksum_xxhash128 = read_member(:checksum_xxhash128)
-      def checksum_xxhash3 = read_member(:checksum_xxhash3)
-      def checksum_xxhash64 = read_member(:checksum_xxhash64)
-      def common_prefixes = read_member(:common_prefixes)
-      def content_disposition = read_member(:content_disposition)
-      def content_encoding = read_member(:content_encoding)
-      def content_language = read_member(:content_language)
-      def content_length = read_member(:content_length)
-      def content_range = read_member(:content_range)
-      def content_type = read_member(:content_type)
-      def contents = read_member(:contents)
-      def continuation_token = read_member(:continuation_token)
-      def copy_object_result = read_member(:copy_object_result)
-      def copy_part_result = read_member(:copy_part_result)
-      def copy_source_version_id = read_member(:copy_source_version_id)
-      def delete_marker = read_member(:delete_marker)
-      def delete_markers = read_member(:delete_markers)
-      def deleted = read_member(:deleted)
-      def delimiter = read_member(:delimiter)
-      def encoding_type = read_member(:encoding_type)
-      def errors = read_member(:errors)
-      def etag = read_member(:etag)
-      def expiration = read_member(:expiration)
-      def expires = read_member(:expires)
-      def expires_string = read_member(:expires_string)
-      def is_truncated = read_member(:is_truncated)
-      def key = read_member(:key)
-      def key_count = read_member(:key_count)
-      def key_marker = read_member(:key_marker)
-      def last_modified = read_member(:last_modified)
-      def location = read_member(:location)
-      def max_keys = read_member(:max_keys)
-      def metadata = read_member(:metadata)
-      def missing_meta = read_member(:missing_meta)
-      def name = read_member(:name)
-      def next_continuation_token = read_member(:next_continuation_token)
-      def next_key_marker = read_member(:next_key_marker)
-      def next_version_id_marker = read_member(:next_version_id_marker)
-      def object_lock_legal_hold_status = read_member(:object_lock_legal_hold_status)
-      def object_lock_mode = read_member(:object_lock_mode)
-      def object_lock_retain_until_date = read_member(:object_lock_retain_until_date)
-      def object_parts = read_member(:object_parts)
-      def object_size = read_member(:object_size)
-      def parts_count = read_member(:parts_count)
-      def prefix = read_member(:prefix)
-      def replication_status = read_member(:replication_status)
-      def request_charged = read_member(:request_charged)
-      def restore = read_member(:restore)
-      def server_side_encryption = read_member(:server_side_encryption)
-      def size = read_member(:size)
-      def sse_customer_algorithm = read_member(:sse_customer_algorithm)
-      def sse_customer_key_md5 = read_member(:sse_customer_key_md5)
-      def ssekms_encryption_context = read_member(:ssekms_encryption_context)
-      def ssekms_key_id = read_member(:ssekms_key_id)
-      def start_after = read_member(:start_after)
-      def storage_class = read_member(:storage_class)
-      def tag_count = read_member(:tag_count)
-      def tag_set = read_member(:tag_set)
-      def upload_id = read_member(:upload_id)
-      def version_id = read_member(:version_id)
-      def version_id_marker = read_member(:version_id_marker)
-      def versions = read_member(:versions)
-      def website_redirect_location = read_member(:website_redirect_location)
+      module HeadObjectOutputMembers
+        def delete_marker = data[:delete_marker]
+        def delete_marker=(value)
+          data[:delete_marker] = value
+        end
+        def accept_ranges = data[:accept_ranges]
+        def accept_ranges=(value)
+          data[:accept_ranges] = value
+        end
+        def expiration = data[:expiration]
+        def expiration=(value)
+          data[:expiration] = value
+        end
+        def restore = data[:restore]
+        def restore=(value)
+          data[:restore] = value
+        end
+        def archive_status = data[:archive_status]
+        def archive_status=(value)
+          data[:archive_status] = value
+        end
+        def last_modified = data[:last_modified]
+        def last_modified=(value)
+          data[:last_modified] = value
+        end
+        def content_length = data[:content_length]
+        def content_length=(value)
+          data[:content_length] = value
+        end
+        def checksum_crc32 = data[:checksum_crc32]
+        def checksum_crc32=(value)
+          data[:checksum_crc32] = value
+        end
+        def checksum_crc32c = data[:checksum_crc32c]
+        def checksum_crc32c=(value)
+          data[:checksum_crc32c] = value
+        end
+        def checksum_crc64nvme = data[:checksum_crc64nvme]
+        def checksum_crc64nvme=(value)
+          data[:checksum_crc64nvme] = value
+        end
+        def checksum_sha1 = data[:checksum_sha1]
+        def checksum_sha1=(value)
+          data[:checksum_sha1] = value
+        end
+        def checksum_sha256 = data[:checksum_sha256]
+        def checksum_sha256=(value)
+          data[:checksum_sha256] = value
+        end
+        def checksum_sha512 = data[:checksum_sha512]
+        def checksum_sha512=(value)
+          data[:checksum_sha512] = value
+        end
+        def checksum_md5 = data[:checksum_md5]
+        def checksum_md5=(value)
+          data[:checksum_md5] = value
+        end
+        def checksum_xxhash64 = data[:checksum_xxhash64]
+        def checksum_xxhash64=(value)
+          data[:checksum_xxhash64] = value
+        end
+        def checksum_xxhash3 = data[:checksum_xxhash3]
+        def checksum_xxhash3=(value)
+          data[:checksum_xxhash3] = value
+        end
+        def checksum_xxhash128 = data[:checksum_xxhash128]
+        def checksum_xxhash128=(value)
+          data[:checksum_xxhash128] = value
+        end
+        def checksum_type = data[:checksum_type]
+        def checksum_type=(value)
+          data[:checksum_type] = value
+        end
+        def etag = data[:etag]
+        def etag=(value)
+          data[:etag] = value
+        end
+        def missing_meta = data[:missing_meta]
+        def missing_meta=(value)
+          data[:missing_meta] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def cache_control = data[:cache_control]
+        def cache_control=(value)
+          data[:cache_control] = value
+        end
+        def content_disposition = data[:content_disposition]
+        def content_disposition=(value)
+          data[:content_disposition] = value
+        end
+        def content_encoding = data[:content_encoding]
+        def content_encoding=(value)
+          data[:content_encoding] = value
+        end
+        def content_language = data[:content_language]
+        def content_language=(value)
+          data[:content_language] = value
+        end
+        def content_type = data[:content_type]
+        def content_type=(value)
+          data[:content_type] = value
+        end
+        def content_range = data[:content_range]
+        def content_range=(value)
+          data[:content_range] = value
+        end
+        def expires = data[:expires]
+        def expires=(value)
+          data[:expires] = value
+        end
+        def expires_string = data[:expires_string]
+        def expires_string=(value)
+          data[:expires_string] = value
+        end
+        def website_redirect_location = data[:website_redirect_location]
+        def website_redirect_location=(value)
+          data[:website_redirect_location] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def metadata = data[:metadata]
+        def metadata=(value)
+          data[:metadata] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def storage_class = data[:storage_class]
+        def storage_class=(value)
+          data[:storage_class] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+        def replication_status = data[:replication_status]
+        def replication_status=(value)
+          data[:replication_status] = value
+        end
+        def parts_count = data[:parts_count]
+        def parts_count=(value)
+          data[:parts_count] = value
+        end
+        def tag_count = data[:tag_count]
+        def tag_count=(value)
+          data[:tag_count] = value
+        end
+        def object_lock_mode = data[:object_lock_mode]
+        def object_lock_mode=(value)
+          data[:object_lock_mode] = value
+        end
+        def object_lock_retain_until_date = data[:object_lock_retain_until_date]
+        def object_lock_retain_until_date=(value)
+          data[:object_lock_retain_until_date] = value
+        end
+        def object_lock_legal_hold_status = data[:object_lock_legal_hold_status]
+        def object_lock_legal_hold_status=(value)
+          data[:object_lock_legal_hold_status] = value
+        end
+      end
+      module GetObjectOutputMembers
+        def body = data[:body]
+        def body=(value)
+          data[:body] = value
+        end
+        def delete_marker = data[:delete_marker]
+        def delete_marker=(value)
+          data[:delete_marker] = value
+        end
+        def accept_ranges = data[:accept_ranges]
+        def accept_ranges=(value)
+          data[:accept_ranges] = value
+        end
+        def expiration = data[:expiration]
+        def expiration=(value)
+          data[:expiration] = value
+        end
+        def restore = data[:restore]
+        def restore=(value)
+          data[:restore] = value
+        end
+        def last_modified = data[:last_modified]
+        def last_modified=(value)
+          data[:last_modified] = value
+        end
+        def content_length = data[:content_length]
+        def content_length=(value)
+          data[:content_length] = value
+        end
+        def etag = data[:etag]
+        def etag=(value)
+          data[:etag] = value
+        end
+        def checksum_crc32 = data[:checksum_crc32]
+        def checksum_crc32=(value)
+          data[:checksum_crc32] = value
+        end
+        def checksum_crc32c = data[:checksum_crc32c]
+        def checksum_crc32c=(value)
+          data[:checksum_crc32c] = value
+        end
+        def checksum_crc64nvme = data[:checksum_crc64nvme]
+        def checksum_crc64nvme=(value)
+          data[:checksum_crc64nvme] = value
+        end
+        def checksum_sha1 = data[:checksum_sha1]
+        def checksum_sha1=(value)
+          data[:checksum_sha1] = value
+        end
+        def checksum_sha256 = data[:checksum_sha256]
+        def checksum_sha256=(value)
+          data[:checksum_sha256] = value
+        end
+        def checksum_sha512 = data[:checksum_sha512]
+        def checksum_sha512=(value)
+          data[:checksum_sha512] = value
+        end
+        def checksum_md5 = data[:checksum_md5]
+        def checksum_md5=(value)
+          data[:checksum_md5] = value
+        end
+        def checksum_xxhash64 = data[:checksum_xxhash64]
+        def checksum_xxhash64=(value)
+          data[:checksum_xxhash64] = value
+        end
+        def checksum_xxhash3 = data[:checksum_xxhash3]
+        def checksum_xxhash3=(value)
+          data[:checksum_xxhash3] = value
+        end
+        def checksum_xxhash128 = data[:checksum_xxhash128]
+        def checksum_xxhash128=(value)
+          data[:checksum_xxhash128] = value
+        end
+        def checksum_type = data[:checksum_type]
+        def checksum_type=(value)
+          data[:checksum_type] = value
+        end
+        def missing_meta = data[:missing_meta]
+        def missing_meta=(value)
+          data[:missing_meta] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def cache_control = data[:cache_control]
+        def cache_control=(value)
+          data[:cache_control] = value
+        end
+        def content_disposition = data[:content_disposition]
+        def content_disposition=(value)
+          data[:content_disposition] = value
+        end
+        def content_encoding = data[:content_encoding]
+        def content_encoding=(value)
+          data[:content_encoding] = value
+        end
+        def content_language = data[:content_language]
+        def content_language=(value)
+          data[:content_language] = value
+        end
+        def content_range = data[:content_range]
+        def content_range=(value)
+          data[:content_range] = value
+        end
+        def content_type = data[:content_type]
+        def content_type=(value)
+          data[:content_type] = value
+        end
+        def expires = data[:expires]
+        def expires=(value)
+          data[:expires] = value
+        end
+        def expires_string = data[:expires_string]
+        def expires_string=(value)
+          data[:expires_string] = value
+        end
+        def website_redirect_location = data[:website_redirect_location]
+        def website_redirect_location=(value)
+          data[:website_redirect_location] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def metadata = data[:metadata]
+        def metadata=(value)
+          data[:metadata] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def storage_class = data[:storage_class]
+        def storage_class=(value)
+          data[:storage_class] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+        def replication_status = data[:replication_status]
+        def replication_status=(value)
+          data[:replication_status] = value
+        end
+        def parts_count = data[:parts_count]
+        def parts_count=(value)
+          data[:parts_count] = value
+        end
+        def tag_count = data[:tag_count]
+        def tag_count=(value)
+          data[:tag_count] = value
+        end
+        def object_lock_mode = data[:object_lock_mode]
+        def object_lock_mode=(value)
+          data[:object_lock_mode] = value
+        end
+        def object_lock_retain_until_date = data[:object_lock_retain_until_date]
+        def object_lock_retain_until_date=(value)
+          data[:object_lock_retain_until_date] = value
+        end
+        def object_lock_legal_hold_status = data[:object_lock_legal_hold_status]
+        def object_lock_legal_hold_status=(value)
+          data[:object_lock_legal_hold_status] = value
+        end
+      end
+      module PutObjectOutputMembers
+        def expiration = data[:expiration]
+        def expiration=(value)
+          data[:expiration] = value
+        end
+        def etag = data[:etag]
+        def etag=(value)
+          data[:etag] = value
+        end
+        def checksum_crc32 = data[:checksum_crc32]
+        def checksum_crc32=(value)
+          data[:checksum_crc32] = value
+        end
+        def checksum_crc32c = data[:checksum_crc32c]
+        def checksum_crc32c=(value)
+          data[:checksum_crc32c] = value
+        end
+        def checksum_crc64nvme = data[:checksum_crc64nvme]
+        def checksum_crc64nvme=(value)
+          data[:checksum_crc64nvme] = value
+        end
+        def checksum_sha1 = data[:checksum_sha1]
+        def checksum_sha1=(value)
+          data[:checksum_sha1] = value
+        end
+        def checksum_sha256 = data[:checksum_sha256]
+        def checksum_sha256=(value)
+          data[:checksum_sha256] = value
+        end
+        def checksum_sha512 = data[:checksum_sha512]
+        def checksum_sha512=(value)
+          data[:checksum_sha512] = value
+        end
+        def checksum_md5 = data[:checksum_md5]
+        def checksum_md5=(value)
+          data[:checksum_md5] = value
+        end
+        def checksum_xxhash64 = data[:checksum_xxhash64]
+        def checksum_xxhash64=(value)
+          data[:checksum_xxhash64] = value
+        end
+        def checksum_xxhash3 = data[:checksum_xxhash3]
+        def checksum_xxhash3=(value)
+          data[:checksum_xxhash3] = value
+        end
+        def checksum_xxhash128 = data[:checksum_xxhash128]
+        def checksum_xxhash128=(value)
+          data[:checksum_xxhash128] = value
+        end
+        def checksum_type = data[:checksum_type]
+        def checksum_type=(value)
+          data[:checksum_type] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def ssekms_encryption_context = data[:ssekms_encryption_context]
+        def ssekms_encryption_context=(value)
+          data[:ssekms_encryption_context] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def size = data[:size]
+        def size=(value)
+          data[:size] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module DeleteObjectOutputMembers
+        def delete_marker = data[:delete_marker]
+        def delete_marker=(value)
+          data[:delete_marker] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module DeleteObjectsOutputMembers
+        def deleted = data[:deleted]
+        def deleted=(value)
+          data[:deleted] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+        def errors = data[:errors]
+        def errors=(value)
+          data[:errors] = value
+        end
+      end
+      module CopyObjectOutputMembers
+        def copy_object_result = data[:copy_object_result]
+        def copy_object_result=(value)
+          data[:copy_object_result] = value
+        end
+        def expiration = data[:expiration]
+        def expiration=(value)
+          data[:expiration] = value
+        end
+        def copy_source_version_id = data[:copy_source_version_id]
+        def copy_source_version_id=(value)
+          data[:copy_source_version_id] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def ssekms_encryption_context = data[:ssekms_encryption_context]
+        def ssekms_encryption_context=(value)
+          data[:ssekms_encryption_context] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module ListObjectsV2OutputMembers
+        def is_truncated = data[:is_truncated]
+        def is_truncated=(value)
+          data[:is_truncated] = value
+        end
+        def contents = data[:contents]
+        def contents=(value)
+          data[:contents] = value
+        end
+        def name = data[:name]
+        def name=(value)
+          data[:name] = value
+        end
+        def prefix = data[:prefix]
+        def prefix=(value)
+          data[:prefix] = value
+        end
+        def delimiter = data[:delimiter]
+        def delimiter=(value)
+          data[:delimiter] = value
+        end
+        def max_keys = data[:max_keys]
+        def max_keys=(value)
+          data[:max_keys] = value
+        end
+        def common_prefixes = data[:common_prefixes]
+        def common_prefixes=(value)
+          data[:common_prefixes] = value
+        end
+        def encoding_type = data[:encoding_type]
+        def encoding_type=(value)
+          data[:encoding_type] = value
+        end
+        def key_count = data[:key_count]
+        def key_count=(value)
+          data[:key_count] = value
+        end
+        def continuation_token = data[:continuation_token]
+        def continuation_token=(value)
+          data[:continuation_token] = value
+        end
+        def next_continuation_token = data[:next_continuation_token]
+        def next_continuation_token=(value)
+          data[:next_continuation_token] = value
+        end
+        def start_after = data[:start_after]
+        def start_after=(value)
+          data[:start_after] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module ListObjectVersionsOutputMembers
+        def is_truncated = data[:is_truncated]
+        def is_truncated=(value)
+          data[:is_truncated] = value
+        end
+        def key_marker = data[:key_marker]
+        def key_marker=(value)
+          data[:key_marker] = value
+        end
+        def version_id_marker = data[:version_id_marker]
+        def version_id_marker=(value)
+          data[:version_id_marker] = value
+        end
+        def next_key_marker = data[:next_key_marker]
+        def next_key_marker=(value)
+          data[:next_key_marker] = value
+        end
+        def next_version_id_marker = data[:next_version_id_marker]
+        def next_version_id_marker=(value)
+          data[:next_version_id_marker] = value
+        end
+        def versions = data[:versions]
+        def versions=(value)
+          data[:versions] = value
+        end
+        def delete_markers = data[:delete_markers]
+        def delete_markers=(value)
+          data[:delete_markers] = value
+        end
+        def name = data[:name]
+        def name=(value)
+          data[:name] = value
+        end
+        def prefix = data[:prefix]
+        def prefix=(value)
+          data[:prefix] = value
+        end
+        def delimiter = data[:delimiter]
+        def delimiter=(value)
+          data[:delimiter] = value
+        end
+        def max_keys = data[:max_keys]
+        def max_keys=(value)
+          data[:max_keys] = value
+        end
+        def common_prefixes = data[:common_prefixes]
+        def common_prefixes=(value)
+          data[:common_prefixes] = value
+        end
+        def encoding_type = data[:encoding_type]
+        def encoding_type=(value)
+          data[:encoding_type] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module CreateMultipartUploadOutputMembers
+        def abort_date = data[:abort_date]
+        def abort_date=(value)
+          data[:abort_date] = value
+        end
+        def abort_rule_id = data[:abort_rule_id]
+        def abort_rule_id=(value)
+          data[:abort_rule_id] = value
+        end
+        def bucket = data[:bucket]
+        def bucket=(value)
+          data[:bucket] = value
+        end
+        def key = data[:key]
+        def key=(value)
+          data[:key] = value
+        end
+        def upload_id = data[:upload_id]
+        def upload_id=(value)
+          data[:upload_id] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def ssekms_encryption_context = data[:ssekms_encryption_context]
+        def ssekms_encryption_context=(value)
+          data[:ssekms_encryption_context] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+        def checksum_algorithm = data[:checksum_algorithm]
+        def checksum_algorithm=(value)
+          data[:checksum_algorithm] = value
+        end
+        def checksum_type = data[:checksum_type]
+        def checksum_type=(value)
+          data[:checksum_type] = value
+        end
+      end
+      module UploadPartOutputMembers
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def etag = data[:etag]
+        def etag=(value)
+          data[:etag] = value
+        end
+        def checksum_crc32 = data[:checksum_crc32]
+        def checksum_crc32=(value)
+          data[:checksum_crc32] = value
+        end
+        def checksum_crc32c = data[:checksum_crc32c]
+        def checksum_crc32c=(value)
+          data[:checksum_crc32c] = value
+        end
+        def checksum_crc64nvme = data[:checksum_crc64nvme]
+        def checksum_crc64nvme=(value)
+          data[:checksum_crc64nvme] = value
+        end
+        def checksum_sha1 = data[:checksum_sha1]
+        def checksum_sha1=(value)
+          data[:checksum_sha1] = value
+        end
+        def checksum_sha256 = data[:checksum_sha256]
+        def checksum_sha256=(value)
+          data[:checksum_sha256] = value
+        end
+        def checksum_sha512 = data[:checksum_sha512]
+        def checksum_sha512=(value)
+          data[:checksum_sha512] = value
+        end
+        def checksum_md5 = data[:checksum_md5]
+        def checksum_md5=(value)
+          data[:checksum_md5] = value
+        end
+        def checksum_xxhash64 = data[:checksum_xxhash64]
+        def checksum_xxhash64=(value)
+          data[:checksum_xxhash64] = value
+        end
+        def checksum_xxhash3 = data[:checksum_xxhash3]
+        def checksum_xxhash3=(value)
+          data[:checksum_xxhash3] = value
+        end
+        def checksum_xxhash128 = data[:checksum_xxhash128]
+        def checksum_xxhash128=(value)
+          data[:checksum_xxhash128] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module UploadPartCopyOutputMembers
+        def copy_source_version_id = data[:copy_source_version_id]
+        def copy_source_version_id=(value)
+          data[:copy_source_version_id] = value
+        end
+        def copy_part_result = data[:copy_part_result]
+        def copy_part_result=(value)
+          data[:copy_part_result] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def sse_customer_algorithm = data[:sse_customer_algorithm]
+        def sse_customer_algorithm=(value)
+          data[:sse_customer_algorithm] = value
+        end
+        def sse_customer_key_md5 = data[:sse_customer_key_md5]
+        def sse_customer_key_md5=(value)
+          data[:sse_customer_key_md5] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module CompleteMultipartUploadOutputMembers
+        def location = data[:location]
+        def location=(value)
+          data[:location] = value
+        end
+        def bucket = data[:bucket]
+        def bucket=(value)
+          data[:bucket] = value
+        end
+        def key = data[:key]
+        def key=(value)
+          data[:key] = value
+        end
+        def expiration = data[:expiration]
+        def expiration=(value)
+          data[:expiration] = value
+        end
+        def etag = data[:etag]
+        def etag=(value)
+          data[:etag] = value
+        end
+        def checksum_crc32 = data[:checksum_crc32]
+        def checksum_crc32=(value)
+          data[:checksum_crc32] = value
+        end
+        def checksum_crc32c = data[:checksum_crc32c]
+        def checksum_crc32c=(value)
+          data[:checksum_crc32c] = value
+        end
+        def checksum_crc64nvme = data[:checksum_crc64nvme]
+        def checksum_crc64nvme=(value)
+          data[:checksum_crc64nvme] = value
+        end
+        def checksum_sha1 = data[:checksum_sha1]
+        def checksum_sha1=(value)
+          data[:checksum_sha1] = value
+        end
+        def checksum_sha256 = data[:checksum_sha256]
+        def checksum_sha256=(value)
+          data[:checksum_sha256] = value
+        end
+        def checksum_sha512 = data[:checksum_sha512]
+        def checksum_sha512=(value)
+          data[:checksum_sha512] = value
+        end
+        def checksum_md5 = data[:checksum_md5]
+        def checksum_md5=(value)
+          data[:checksum_md5] = value
+        end
+        def checksum_xxhash64 = data[:checksum_xxhash64]
+        def checksum_xxhash64=(value)
+          data[:checksum_xxhash64] = value
+        end
+        def checksum_xxhash3 = data[:checksum_xxhash3]
+        def checksum_xxhash3=(value)
+          data[:checksum_xxhash3] = value
+        end
+        def checksum_xxhash128 = data[:checksum_xxhash128]
+        def checksum_xxhash128=(value)
+          data[:checksum_xxhash128] = value
+        end
+        def checksum_type = data[:checksum_type]
+        def checksum_type=(value)
+          data[:checksum_type] = value
+        end
+        def server_side_encryption = data[:server_side_encryption]
+        def server_side_encryption=(value)
+          data[:server_side_encryption] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def ssekms_key_id = data[:ssekms_key_id]
+        def ssekms_key_id=(value)
+          data[:ssekms_key_id] = value
+        end
+        def bucket_key_enabled = data[:bucket_key_enabled]
+        def bucket_key_enabled=(value)
+          data[:bucket_key_enabled] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module AbortMultipartUploadOutputMembers
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+      end
+      module PutObjectTaggingOutputMembers
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+      end
+      module GetObjectTaggingOutputMembers
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def tag_set = data[:tag_set]
+        def tag_set=(value)
+          data[:tag_set] = value
+        end
+      end
+      module GetObjectAttributesOutputMembers
+        def delete_marker = data[:delete_marker]
+        def delete_marker=(value)
+          data[:delete_marker] = value
+        end
+        def last_modified = data[:last_modified]
+        def last_modified=(value)
+          data[:last_modified] = value
+        end
+        def version_id = data[:version_id]
+        def version_id=(value)
+          data[:version_id] = value
+        end
+        def request_charged = data[:request_charged]
+        def request_charged=(value)
+          data[:request_charged] = value
+        end
+        def etag = data[:etag]
+        def etag=(value)
+          data[:etag] = value
+        end
+        def checksum = data[:checksum]
+        def checksum=(value)
+          data[:checksum] = value
+        end
+        def object_parts = data[:object_parts]
+        def object_parts=(value)
+          data[:object_parts] = value
+        end
+        def storage_class = data[:storage_class]
+        def storage_class=(value)
+          data[:storage_class] = value
+        end
+        def object_size = data[:object_size]
+        def object_size=(value)
+          data[:object_size] = value
+        end
+      end
+      def self.build(data, context, model)
+        case model.output
+        when :HeadObjectOutput
+          head_object = Response.new(data, context, model)
+          head_object.extend(HeadObjectOutputMembers)
+          head_object
+        when :GetObjectOutput
+          get_object = Response.new(data, context, model)
+          get_object.extend(GetObjectOutputMembers)
+          get_object
+        when :PutObjectOutput
+          put_object = Response.new(data, context, model)
+          put_object.extend(PutObjectOutputMembers)
+          put_object
+        when :DeleteObjectOutput
+          delete_object = Response.new(data, context, model)
+          delete_object.extend(DeleteObjectOutputMembers)
+          delete_object
+        when :DeleteObjectsOutput
+          delete_objects = Response.new(data, context, model)
+          delete_objects.extend(DeleteObjectsOutputMembers)
+          delete_objects
+        when :CopyObjectOutput
+          copy_object = Response.new(data, context, model)
+          copy_object.extend(CopyObjectOutputMembers)
+          copy_object
+        when :ListObjectsV2Output
+          list_objects_v2 = Response.new(data, context, model)
+          list_objects_v2.extend(ListObjectsV2OutputMembers)
+          list_objects_v2
+        when :ListObjectVersionsOutput
+          list_object_versions = Response.new(data, context, model)
+          list_object_versions.extend(ListObjectVersionsOutputMembers)
+          list_object_versions
+        when :CreateMultipartUploadOutput
+          create_multipart_upload = Response.new(data, context, model)
+          create_multipart_upload.extend(CreateMultipartUploadOutputMembers)
+          create_multipart_upload
+        when :UploadPartOutput
+          upload_part = Response.new(data, context, model)
+          upload_part.extend(UploadPartOutputMembers)
+          upload_part
+        when :UploadPartCopyOutput
+          upload_part_copy = Response.new(data, context, model)
+          upload_part_copy.extend(UploadPartCopyOutputMembers)
+          upload_part_copy
+        when :CompleteMultipartUploadOutput
+          complete_multipart_upload = Response.new(data, context, model)
+          complete_multipart_upload.extend(CompleteMultipartUploadOutputMembers)
+          complete_multipart_upload
+        when :AbortMultipartUploadOutput
+          abort_multipart_upload = Response.new(data, context, model)
+          abort_multipart_upload.extend(AbortMultipartUploadOutputMembers)
+          abort_multipart_upload
+        when :PutObjectTaggingOutput
+          put_object_tagging = Response.new(data, context, model)
+          put_object_tagging.extend(PutObjectTaggingOutputMembers)
+          put_object_tagging
+        when :GetObjectTaggingOutput
+          get_object_tagging = Response.new(data, context, model)
+          get_object_tagging.extend(GetObjectTaggingOutputMembers)
+          get_object_tagging
+        when :GetObjectAttributesOutput
+          get_object_attributes = Response.new(data, context, model)
+          get_object_attributes.extend(GetObjectAttributesOutputMembers)
+          get_object_attributes
+        end
+      end
     end
   end
 end

@@ -10,6 +10,8 @@ abort "generated cases differ" unless system(ruby, File.join(root, "oracle/gener
 abort "signing comparison failed" unless system(ruby, File.join(root, "oracle/signing.rb"))
 abort "protocol comparison failed" unless system(ruby, File.join(root, "test/support/loopback.rb"), "--gem")
 if ARGV.empty?
+  abort "response contracts failed" unless system(ruby, File.join(root, "oracle/contracts.rb"), "--gem")
+  abort "profile contracts failed" unless system(ruby, File.join(root, "oracle/profiles.rb"), "--gem")
   abort "SDK call sites differ" unless system(ruby, File.join(root, "oracle/conformance.rb"), "--gem")
   abort "MinIO storage calls differ" unless system(ruby, File.join(root, "oracle/storage_calls.rb"))
 end

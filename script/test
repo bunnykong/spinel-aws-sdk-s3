@@ -21,4 +21,6 @@ Dir.mktmpdir("s3pkg-unit-") do |dir|
   end
 end
 abort "loopback checks failed" unless system(ruby, File.join(root, "test/support/loopback.rb"))
+abort "response contracts failed" unless system(ruby, File.join(root, "oracle/contracts.rb"))
+abort "profile contracts failed" unless system(ruby, File.join(root, "oracle/profiles.rb"))
 exec(ruby, File.join(root, "oracle/conformance.rb"))

@@ -96,3 +96,42 @@ end
 
 Spinel also rejects subclasses of `File`. A ranged path download uses a managed wrapper around its
 own file handle. The open, closed and removal states are exercised by the streaming tests.
+
+## 7. File cursor when the peer closes before sending headers
+
+The loopback peer reads the six-byte body and closes the connection. Both runtimes raise
+`EOFError`. After a rewind, CRuby prints `[6, ""]` and the native binary prints `[0, "sample"]`.
+The client can correct the cursor once headers arrive. A failed request gives it no reliable
+count of the bytes that reached the peer.
+
+```ruby
+require "net/http"
+File.open(ENV.fetch("CURSOR_FILE"), "rb") do |io|
+  io.rewind
+  req = Net::HTTP::Put.new("/upload-noreply-file/key")
+  req["content-length"], req.body_stream = io.size.to_s, io
+  http = Net::HTTP.new("127.0.0.1", URI(ENV.fetch("CURSOR_ENDPOINT")).port, nil)
+  http.max_retries = 0
+  http.request(req)
+rescue EOFError
+  p [io.pos, io.read]
+end
+```
+
+## 8. JSON generation with an unrelated reflection override
+
+The following program compiles with a warning at `packages/json/json.rb:686` that
+`Kernel#respond_to?` can raise `NotImplementedError`. With no arguments, both runtimes print
+`["sample"]`. The S3 response now gets its accessors from the operation's generated module.
+Ordinary Ruby method lookup supplies its reflection.
+
+```ruby
+require "json"
+class Receipt
+  def respond_to?(name, all = false)
+    self.class.public_method_defined?(name)
+  end
+end
+def emit(value) = puts(JSON.generate([value]))
+emit(ARGV.empty? ? :sample : Receipt.new)
+```

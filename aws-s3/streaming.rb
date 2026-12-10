@@ -6,6 +6,38 @@ require_relative "checksums"
 
 module Seahorse
   module Client
+    module Http
+      class Headers
+        include Enumerable
+
+        def initialize = @fields = {}
+        def [](name) = @fields[name.to_s.downcase]
+        def []=(name, value)
+          @fields[name.to_s.downcase] = value
+        end
+        def key?(name) = @fields.key?(name.to_s.downcase)
+        alias include? key?
+        alias has_key? key?
+        def each
+          return enum_for(:each) unless block_given?
+          @fields.each { |key, value| yield key, value }
+          nil
+        end
+        alias each_pair each
+        def keys = @fields.keys
+        def values = @fields.values
+        def values_at(*names) = names.map { |n| self[n] }
+        def delete(name) = @fields.delete(name.to_s.downcase)
+        def clear = @fields.clear
+        def to_h = @fields.dup
+        alias to_hash to_h
+        def update(other)
+          other.each { |k, v| self[k] = v }
+          self
+        end
+      end
+    end
+
     # Spinel does not support inheriting from File. Own the same handle for
     # the lifetime of the request, including all range retries.
     class ManagedFile
@@ -18,6 +50,7 @@ module Seahorse
       def rewind = @io.rewind
       def close = @io.close
       def closed? = @io.closed?
+      def path = @io.path
       def open? = !@io.closed?
     end
 
@@ -66,6 +99,7 @@ module Aws
         def write(bytes) = @file.write(bytes)
         def read(*args) = @file.read(*args)
         def size = @file.size
+        def path = @file.path
         def open? = !@file.closed?
         def close = @file.close
         def rewind; end
@@ -74,7 +108,8 @@ module Aws
     end
 
     class ResponseReader
-      attr_reader :received, :callback_failure
+      class InvalidResume < IOError; end
+      attr_reader :received, :callback_failure, :etag
 
       def initialize(request, target, callback, context)
         @context = context
@@ -89,6 +124,7 @@ module Aws
         end
         @validate = @download && request.params[:checksum_mode] == "ENABLED"
         @received = 0
+        @total = 0
         @output = nil
         @digest = nil
         @expected = nil
@@ -96,29 +132,39 @@ module Aws
       end
 
       def callback? = !@callback.nil?
+      def remaining? = @received < @total
       def delivered_range_block? = @explicit_range && callback? && @received > 0
 
       def resumable?
         @download && !@explicit_range && (@path || @callback) && @received > 0
       end
 
+      def cannot_reset?
+        @received > 0 && @target && !@target.respond_to?(:truncate)
+      end
+
       def read(res, resume_at)
         status = res.code.to_i
-        fields = {}
+        fields = Seahorse::Client::Http::Headers.new
         res.each_header { |k, v| fields[k] = v }
         success = status.between?(200, 299)
         stream = success && @download
-        if stream && resume_at
-          start = fields["content-range"].to_s[/\Abytes (\d+)-/, 1]
-          unless status == 206 && start && start.to_i == resume_at
-            raise ArgumentError, "unsupported resumed GET response at byte #{resume_at}: expected matching Content-Range"
+        if stream
+          if resume_at
+            validate_resume(status, fields, resume_at)
+          else
+            @etag = fields["etag"]
+            @total = fields["content-length"].to_i
           end
         end
         output = stream ? open_target(fields, resume_at) : StringIO.new("".b)
         wire = HttpResponse.new(status, fields, output, nil)
         @context.http_response = wire
         unless @model.verb == "HEAD" || [204, 304].include?(status)
-          read_bytes(res, output, fields, stream)
+          read_bytes(res, output, fields, stream, resume_at)
+          if stream && resume_at && @received != @total
+            raise Seahorse::Client::NetHttp::Handler::TruncatedBodyError, "incomplete resumed GET body"
+          end
         end
         wire
       end
@@ -130,6 +176,7 @@ module Aws
           if @digest && @digest.encoded != @expected
             raise Aws::Errors::ChecksumError, "checksum mismatch: expected #{@expected}, computed #{@digest.encoded}"
           end
+          @context.checksum_validated = @digest.name if @digest
           output.rewind if output.respond_to?(:rewind)
           close_file
         else
@@ -148,6 +195,15 @@ module Aws
       end
 
       private
+
+      def validate_resume(status, headers, offset)
+        expected = "bytes #{offset}-#{@total - 1}/#{@total}"
+        size = headers["content-length"]
+        unless status == 206 && headers["content-range"] == expected &&
+               (!size || size == (@total - offset).to_s) && (!@etag || headers["etag"] == @etag)
+          raise InvalidResume, "resumed GET requires the original ETag and Content-Range #{expected}"
+        end
+      end
 
       def close_file
         @file.close if @file && !@file.closed?
@@ -180,7 +236,8 @@ module Aws
           @digest = nil
           Checksum::PRIORITY.each do |name|
             sum = headers["x-amz-checksum-" + name.downcase]
-            next unless sum && !sum.match?(/-\d+\z/)
+            next unless sum
+            break if sum.match?(/-\d+\z/)
             @expected = sum
             @digest = Checksum.new(name)
             break
@@ -189,11 +246,12 @@ module Aws
         @output
       end
 
-      def read_bytes(res, output, fields, stream)
+      def read_bytes(res, output, fields, stream, resume_at)
         count = 0
         begin
-          res.read_body do |chunk|
+          each_body_chunk(res, stream && resume_at && !fields["content-length"]) do |chunk|
             next if chunk.empty?
+            raise InvalidResume, "resumed GET exceeded original length" if resume_at && stream && @received + chunk.bytesize > @total
             if stream && @callback
               begin
                 output.write(chunk)
@@ -221,6 +279,28 @@ module Aws
         # temporary: Spinel gap 4 (SPINEL-GAPS.md)
         if fields["content-length"] && count != fields["content-length"].to_i
           raise Seahorse::Client::NetHttp::Handler::TruncatedBodyError, "received #{count} of #{fields['content-length']} bytes"
+        end
+      end
+
+      # A lengthless 206 can only be checked at its framing boundary. Keep
+      # the provisional suffix on disk until it is safe to call the consumer.
+      def each_body_chunk(res, provisional)
+        unless provisional
+          res.read_body { |chunk| yield chunk }
+          return
+        end
+        remaining = @total - @received
+        Tempfile.create("s3-range", binmode: true) do |suffix|
+          res.read_body do |chunk|
+            remaining -= chunk.bytesize
+            raise InvalidResume, "resumed GET exceeded original length" if remaining < 0
+            suffix.write(chunk)
+          end
+          raise InvalidResume, "incomplete resumed GET body" unless remaining.zero?
+          suffix.rewind
+          while (part = suffix.read(64 * 1024))
+            yield part
+          end
         end
       end
 

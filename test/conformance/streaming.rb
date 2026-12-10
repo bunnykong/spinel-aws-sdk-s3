@@ -82,7 +82,9 @@ end
     path = File.join(dir, name)
     File.binwrite(path, "prior bytes") if exists
     observe(name + "/call") do
-      r = peer_client(name, {max_attempts: kind == "resume" ? 2 : 1}).get_object(p.merge(response_target: path))
+      args = p.merge(response_target: path)
+      args[:if_match] = '"stable"' if kind == "resume"
+      r = peer_client(name, {max_attempts: kind == "resume" ? 2 : 1}).get_object(args)
       [r.context.http_response.status_code, r.content_length, r.body.class.name]
     end
     observe(name + "/disk") { File.exist?(path) ? File.binread(path) : "(absent)" }
@@ -90,7 +92,8 @@ end
   name = kind + "-block"
   bytes = +"".b
   observe(name + "/call") do
-    r = peer_client(name, {max_attempts: kind == "resume" ? 2 : 1}).get_object(p) { |chunk| bytes << chunk }
+    args = kind == "resume" ? p.merge(if_match: '"stable"') : p
+    r = peer_client(name, {max_attempts: kind == "resume" ? 2 : 1}).get_object(args) { |chunk| bytes << chunk }
     [r.context.http_response.status_code, r.content_length]
   end
   observe(name + "/delivered") { bytes }

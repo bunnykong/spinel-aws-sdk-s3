@@ -26,28 +26,68 @@ puts object.body.read
 
 `script/generate` reads the SDK's service model on CRuby. The committed tables describe member
 types, nesting, requiredness, names and locations on the wire, pagination tokens and service errors.
-The client and presigner share the resulting validation and serialization code. An unexpected key
-(including a nested batch-delete key) raises `ArgumentError` before sending the request.
+The client and presigner share the resulting validation and serialization code. The client validates nested members before sending.
 
-Read results through accessors, `response.data`, `response[:name]` or `response.to_h`.
-Collections and metadata retain mutations. Use `each_page`, `each`, or `next_page?` and
-`next_page` to follow a listing. The version-list call requests URL encoding by default and
-decodes the returned keys. Set `encoding_type` explicitly to get the encoded values.
+Each client operation accepts a parameter hash, Ruby keywords or the matching
+`Aws::S3::Types` request struct. Nested structs must have the type declared for that member.
+For example, a typed batch delete needs an `ObjectIdentifier` for each object. A misspelled
+non-nil parameter or a wrong struct type raises `ArgumentError` before transmission.
+The presigner accepts a parameter hash with operation inputs and presign options.
 
-GET can return a rewound `StringIO`, yield `(chunk, headers)`, or stream to `response_target:`.
-A target takes precedence over a block. A caller-owned IO is returned and rewound. A path or
-`Pathname` is written in place, preserving an existing file's mode. Its managed body closes
-on success. With attempts available, a short path or block download resumes at the delivered
-offset. Exhausting attempts preserves the partial path for an ordinary GET. With an explicit
-range, the managed path is removed on failure. An ordinary GET preserves a callback exception in
-`NonRetryableStreamingError#original_error`. With an explicit range the callback error propagates directly,
-with IO errors wrapped in `Seahorse::Client::NetworkingError`. [Streaming example](examples/read_object.rb).
+Upload bodies accept a binary String, a regular File, StringIO, Tempfile, or an IO-like object
+with `read` and `rewind`. Regular files stream from disk. Other streams are spooled from their
+current position for signing and replay. The positioned-file and StringIO rules are in Limits.
 
-GET requests checksums by default. Set `response_checksum_validation: "when_required"` to request them
-only with `checksum_mode: "ENABLED"`. GET checks the first applicable whole-object checksum in SDK
-priority order (CRC32, CRC32C, CRC64NVME, SHA-1, SHA-256). The digest is incremental. A mismatch
-raises `Aws::Errors::ChecksumError`. Multipart composite checksums with a part-count suffix describe
-a different digest and are skipped, as in the SDK.
+For GET, omit the target for an in-memory body, pass a block that accepts `(chunk, headers)`,
+or pass `response_target:` with a String path, Pathname, Proc, or a writable IO supporting
+`write` and `rewind`. This includes File, StringIO, Tempfile and writable descriptors.
+An explicit target takes precedence over a block. A caller-owned IO is returned by identity
+and rewound on success. A truncated transfer can restart into that IO when it also supports
+`truncate(0)`. Otherwise it raises `Seahorse::Client::NetworkingError` with a
+`Seahorse::Client::NetHttp::Handler::TruncatedBodyError` cause and preserves the bytes written.
+
+## Response interface
+
+- **Results.** A successful call returns `Seahorse::Client::Response`. Every modeled output
+  member has a getter and setter shared with `data`, the underlying typed Ruby Struct.
+  Collections and metadata retain mutations. Results support `[]`, `members`, `values_at`
+  (integer indices or ranges), `key?`, `count`, `empty?`, `to_h`, `to_hash` and `to_json`.
+  JSON contains the non-nil modeled data, including nested objects. `successful?` is true,
+  `error` is nil and `on_success { |response| ... }` yields and returns the response.
+  `checksum_validated` gives the verified algorithm name or nil.
+- **Pages.** Use `each` or `each_page`, with a block or as an Enumerator. `next_page?`,
+  `last_page?` and `next_page(overrides = {})` use the operation's continuation tokens.
+  Asking for a page past the end raises `Aws::PageableResponse::LastPageError` with a
+  `response` reader. Results include Enumerable. Version listings request URL encoding by
+  default and decode returned keys. An explicit `encoding_type` preserves the encoded values.
+- **Context and headers.** `context` exposes `client`, `operation_name`, `params`,
+  `retries` (zero on the first attempt) and `http_response`. The HTTP response exposes
+  `status_code`, `headers` and `body`. Both HTTP and block headers accept case-insensitive
+  String or Symbol names for `[]`, `[]=`, `key?`, `has_key?`, `include?`, `delete` and
+  `values_at`. They support `each`, `each_pair`, `keys`, `values`, `update`, `clear`,
+  `to_h` and `to_hash`. Iteration uses lowercase String keys.
+- **Bodies.** An untargeted GET returns a rewound StringIO. A supplied IO keeps its own
+  interface. A path returns a managed body supporting `path`, `read`, `write`, `size`,
+  `open?`, `close` and `rewind`. For an explicit range it also has `closed?`. For an
+  ordinary GET its `rewind` and `truncate` are no-ops during resume. The file closes on
+  success. A path preserves the existing mode. Failure preserves the delivered prefix of
+  an ordinary GET and removes an opened explicitly ranged target. A callback body counts
+  delivered bytes with `size`, exposes `write`, and reads as empty. Its ordinary GET
+  form also exposes no-op `rewind` and `truncate`. [Streaming example](examples/read_object.rb)
+- **Errors.** S3 service errors derive from `Aws::Errors::ServiceError` through
+  `Aws::S3::Errors::ServiceError`. They expose `code`, `message`, `context`, `retryable?`
+  and `throttling?`. `InvalidObjectState` also exposes its typed `data`, `storage_class`
+  and `access_tier`. Network and ordinary GET callback exceptions expose `original_error`.
+  A callback exception on an explicitly ranged GET propagates directly, with IO errors
+  wrapped in `Seahorse::Client::NetworkingError`.
+
+Other `Seahorse::Client::Response` methods, including `pager`, are not provided.
+
+GET requests checksums by default. Set `response_checksum_validation: "when_required"` to
+request them only with `checksum_mode: "ENABLED"`. GET selects the first returned checksum
+in SDK priority order (CRC32, CRC32C, CRC64NVME, SHA-1, SHA-256). A composite checksum
+with a part-count suffix ends validation for the response. A whole-object mismatch raises
+`Aws::Errors::ChecksumError`. The digest is incremental.
 
 ## Signing and configuration
 
@@ -66,15 +106,33 @@ with the request. Presigning defaults to 900 seconds and accepts up to seven day
 `virtual_host: true` uses the bucket as the host. Regional endpoints honor `secure: false`.
 A custom endpoint keeps its configured scheme.
 
-Set `region:`, `AWS_REGION` or `AWS_DEFAULT_REGION`, in that order. Without a region, client
-construction raises `Aws::Errors::MissingRegionError`. Supply an `Aws::Credentials` object, a complete
-static keyword pair, or `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with an optional
-`AWS_SESSION_TOKEN`. Missing signing credentials raise at request or presign time.
+Set the region with `region:`, `AWS_REGION`, `AMAZON_REGION`, `AWS_DEFAULT_REGION` or the selected
+profile, in that order. Without a region, construction raises `Aws::Errors::MissingRegionError`.
+The default profile is `default`. Select another with `profile:` or `AWS_PROFILE`.
+`AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` override `~/.aws/config` and
+`~/.aws/credentials`. Config uses `[profile name]` and credentials uses `[name]`.
+Both use `[default]`. When both files set a region or endpoint flag, the credentials file wins.
+
+An explicit `endpoint:` wins over `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, then
+`endpoint_url` in the selected config profile. The SDK reads endpoint URLs from the config file.
+`use_fips_endpoint:`, `use_dualstack_endpoint:` and `s3_us_east_1_regional_endpoint:` take
+precedence over `AWS_USE_FIPS_ENDPOINT`, `AWS_USE_DUALSTACK_ENDPOINT` and
+`AWS_S3_US_EAST_1_REGIONAL_ENDPOINT`, then their same-named profile keys.
+Use booleans for the first two constructor options and `"legacy"` or `"regional"` for the third.
+
+Supply an `Aws::Credentials` object, a complete `access_key_id:` and `secret_access_key:` pair
+with optional `session_token:`, or the corresponding `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN` variables. The selected profile also supplies
+static keys. The credentials file's complete pair takes precedence over the config file's pair.
+Explicit client credentials come first. An explicit `profile:` checks that profile before the
+environment keys. With `AWS_PROFILE`, the environment keys take precedence. With metadata
+disabled and no selected credentials, signing raises the corresponding missing-credentials error.
 
 DNS-compatible buckets use virtual hosts on regional and custom endpoints. Use `force_path_style: true`
 for a loopback fixture. FIPS aliases select the FIPS endpoint and the signing region. HTTPS verifies
 the peer and hostname. Set `ssl_ca_bundle` or `AWS_CA_BUNDLE` for a private CA. The client follows
-a 307 redirect by default. Set `follow_redirects: false` to receive the service error.
+a 307 redirect with an absolute HTTP(S) Location by default. A relative Location raises
+`ArgumentError` before a second request. Set `follow_redirects: false` to receive the service error.
 
 `client.config` exposes the configured region, endpoint, credentials, addressing, timeouts and retry
 options. Without retry overrides the pinned SDK uses legacy mode, with three retries after the first
@@ -102,16 +160,39 @@ HTTP 200 with an S3 error document raises the modeled exception. GET object byte
 - XML behavior follows the pinned REXML adapter. Flattened collections use `Aws::Xml::DefaultList`,
   whose empty value answers true to `nil?`. A present, wrapped tag set is an ordinary array.
   An omitted tag set is a default list.
-- A nonzero upload cursor with the SDK's full declared length raises `NetworkingError` before transfer.
-  Conflicting explicit `content_length` and body size raise `ArgumentError`. A resumed GET whose server
-  ignores the requested byte offset raises `ArgumentError` to prevent duplicate delivery.
-- Path-target bodies expose managed-file operations. For an explicitly ranged GET the managed handle
-  wraps a File because Spinel cannot subclass File. Opening an IO yourself gives the identical handle back.
-- Only the object API above, static credentials and the listed client options are implemented.
-  Unsupported parameters, presign operations and endpoint options raise `ArgumentError`. Bucket ARNs,
-  directory buckets, multi-region access points and Object Lambda endpoints require other endpoint rules.
-  Profiles, instance roles, `TransferManager`, the resource API, Active Storage, SDK middleware and other
-  AWS services are outside this package.
+- **Resumed GET integrity deliberately exceeds the pinned gem.** After a truncated ordinary GET
+  to a block or path, the retry sends `Range` and the first response's ETag in `If-Match`.
+  A caller's own `if_match:` is retained. Without a validator or an original length the request
+  stops. The server must return 206 with the same ETag when initially present, the exact remaining
+  range and original total, and that many bytes before completion. A lengthless suffix is checked
+  on disk before delivery. A changed representation, rejected automatic precondition or invalid
+  range raises `Seahorse::Client::NetworkingError` and preserves the delivered prefix. A rejected
+  caller precondition retains its service error. A subsequent successful retry keeps the prefix
+  even after an intervening service error.
+- **Positioned uploads.** A requested automatic checksum rewinds File, StringIO and Tempfile and
+  sends the whole object. Otherwise a nonzero position raises `ArgumentError` before sending and
+  leaves the cursor in place. The gem can rewind a positioned StringIO or send a partial File
+  while advertising its full size. A conflicting explicit `content_length` raises `ArgumentError`.
+- **Upload timing and replay.** The package sends the body immediately and omits
+  `Expect: 100-continue`. An immediate 412 can consume the upload where the gem leaves it unread.
+  A followed absolute same-host 307 replays the complete signed body. The pinned gem can send
+  only the original length header and time out. On a File upload that loses the connection before
+  receiving headers, Spinel can leave the cursor at zero even after the peer received every byte.
+- **Clock skew.** As in the gem, standard and adaptive modes correct a skewed signing time.
+  Legacy mode and `AWS_CORRECT_CLOCK_SKEW=false` can retry with the original clock and return
+  the service error. `correct_clock_skew:` overrides the environment and profile setting.
+- **Response scope.** Output structs serialize to the same JSON object as the response. The
+  pinned gem's standalone struct can serialize as an inspection string. The supported result
+  and managed-body methods are listed under Response interface. Ranged path bodies wrap a File.
+- **Configuration and service scope.** A selected SSO, process, assume-role, web-identity,
+  container or instance-metadata provider, or a selected S3 `services` endpoint, raises
+  `Aws::Errors::UnsupportedConfigurationError` naming the setting. A reference to a missing
+  services section also raises. The client never invokes these providers. Set
+  `AWS_EC2_METADATA_DISABLED=true` to disable the metadata fallback.
+  Unsupported parameters, presign operations and endpoint options raise `ArgumentError`. Bucket
+  ARNs, directory buckets, multi-region access points and Object Lambda require other endpoint
+  rules. TransferManager, the resource API, Active Storage, middleware and other AWS services
+  are outside this interface.
 - The pinned MinIO rejects a multi-attribute request with the SDK's comma-and-space header. It accepts
   individual attributes. The loopback protocol tests also exercise a successful combined response.
 

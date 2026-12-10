@@ -73,6 +73,7 @@ OPERATIONS.each do |name|
   [input, output].each { |s| collect(s, structures, lists, maps) }
   output_fields.concat(output.member_names)
   model_errors.concat(op.errors.map { |r| r.shape.name })
+  op.errors.each { |ref| collect(ref.shape, structures, lists, maps) unless ref.shape.member_names.empty? }
   pager = op[:pager]
   tokens = pager ? pager.tokens.to_h { |from, to| [from.to_sym, to.to_sym] } : {}
   more = pager&.instance_variable_get(:@more_results)&.to_sym
@@ -160,6 +161,20 @@ generate_file("bindings.rb") do |f|
     f.puts "      def #{name}(*) = raise(ArgumentError, \"unsupported S3 operation #{name}\")"
   end
   f.puts "    end\n  end\nend\n\nmodule Seahorse\n  module Client\n    class Response"
-  output_fields.uniq.sort.each { |field| f.puts "      def #{field} = read_member(:#{field})" }
+  operations.each_value do |op|
+    shape = op[3]
+    f.puts "      module #{shape}Members"
+    structures.fetch(shape.to_s).each_key do |field|
+      f.puts "        def #{field} = data[:#{field}]"
+      f.puts "        def #{field}=(value)\n          data[:#{field}] = value\n        end"
+    end
+    f.puts "      end"
+  end
+  f.puts "      def self.build(data, context, model)\n        case model.output"
+  operations.each do |name, op|
+    f.puts "        when :#{op[3]}\n          #{name} = Response.new(data, context, model)"
+    f.puts "          #{name}.extend(#{op[3]}Members)\n          #{name}"
+  end
+  f.puts "        end\n      end"
   f.puts "    end\n  end\nend"
 end
