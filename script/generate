@@ -100,6 +100,14 @@ def entry(row)
   "Member.new(" + row.map(&:inspect).join(", ") + ")"
 end
 
+# Only settings actually read by plugins installed on this service client.
+profile_keys = Aws::S3::Client.plugins.flat_map do |plugin|
+  path, = Object.const_source_location(plugin.name)
+  File.read(path).scan(/Aws\.shared_config\.(\w+)/).flatten
+end.uniq - ["configured_endpoint"]
+sensitive = structures.keys.to_h { |name| [name, Aws::S3::Types.const_get(name)::SENSITIVE] }
+required_checksums = OPERATIONS.select { |name| api.operation(name).http_checksum&.fetch("requestChecksumRequired", false) }
+
 generate_file("shapes.rb") do |f|
   f << BANNER << "module Aws\n  module S3\n    module Shapes\n"
   f.puts "      Member = Struct.new(:name, :location, :wire, :type, :shape, :required, :format)"
@@ -117,6 +125,9 @@ generate_file("shapes.rb") do |f|
   f.puts "      }.freeze\n\n      MAPS = {"
   maps.sort.each { |name, row| f.puts "        #{name}: [#{row.map { |r| entry(r) }.join(', ')}]," }
   f.puts "      }.freeze"
+  f.puts "      PROFILE_KEYS = #{profile_keys.sort.inspect}.freeze"
+  f.puts "      REQUIRED_CHECKSUM = #{required_checksums.inspect}.freeze"
+  f.puts "      SENSITIVE = #{sensitive.reject { |_, v| v.empty? }.inspect}.freeze"
   f.puts "      LEGACY_FIPS_HOSTS = #{legacy_hosts.sort.to_h.inspect}.freeze"
   f.puts "      BODYLESS_ERRORS = #{status_codes.inspect}.freeze"
   f.puts "      OUTPUT_FIELDS = #{output_fields.uniq.sort.inspect}.freeze"
@@ -154,8 +165,10 @@ generate_file("bindings.rb") do |f|
   f.puts "      def self.build(code, message, context)\n        case code"
   codes.each { |c| f.puts "        when \"#{c}\" then #{c}.new(context, message)" }
   f.puts "        else ServiceError.new(context, message, code: code)\n        end\n      end\n    end\n    class Client"
-  OPERATIONS.each do |name|
-    f.puts "      def #{name}(params = {}, &block)\n        call(:#{name}, params, &block)\n      end"
+  operations.each do |name, op|
+    f.puts "      def #{name}(params = {}, &block)"
+    f.puts "        data, context = execute(:#{name}, params, &block)"
+    f.puts "        Seahorse::Client::Response.for_#{name}(data, context, Shapes::OPERATIONS.fetch(:#{name}))\n      end"
   end
   (api.operation_names - OPERATIONS).sort.each do |name|
     f.puts "      def #{name}(*) = raise(ArgumentError, \"unsupported S3 operation #{name}\")"
@@ -164,16 +177,25 @@ generate_file("bindings.rb") do |f|
   operations.each_value do |op|
     shape = op[3]
     f.puts "      module #{shape}Members"
+    f.puts "        def data"
+    f.puts "          value = super"
+    f.puts "          return value if value.is_a?(Aws::S3::Types::#{shape})"
+    f.puts '          raise TypeError, "unexpected S3 response data"'
+    f.puts "        end"
     structures.fetch(shape.to_s).each_key do |field|
       f.puts "        def #{field} = data[:#{field}]"
       f.puts "        def #{field}=(value)\n          data[:#{field}] = value\n        end"
     end
     f.puts "      end"
   end
+  operations.each do |name, op|
+    f.puts "      def self.for_#{name}(data, context, model)"
+    f.puts "        response = Response.new(data, context, model)"
+    f.puts "        response.extend(#{op[3]}Members)\n        response\n      end"
+  end
   f.puts "      def self.build(data, context, model)\n        case model.output"
   operations.each do |name, op|
-    f.puts "        when :#{op[3]}\n          #{name} = Response.new(data, context, model)"
-    f.puts "          #{name}.extend(#{op[3]}Members)\n          #{name}"
+    f.puts "        when :#{op[3]} then for_#{name}(data, context, model)"
   end
   f.puts "        end\n      end"
   f.puts "    end\n  end\nend"

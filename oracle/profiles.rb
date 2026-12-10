@@ -2,6 +2,7 @@
 
 require_relative "conformance"
 require "fileutils"
+require_relative "profile_settings"
 
 module ProfileContracts
   SOURCE = File.join(Conformance::ROOT, "test/contracts/profile.rb")
@@ -67,31 +68,46 @@ module ProfileContracts
         ["unselected provider", DEFAULT + KEYS + "[profile unused]\ncredential_process=unused-fixture\n", "", {}, answer],
         ["unused profile provider", DEFAULT + "role_arn=orchard\nsource_profile=unused\n", "", ENV_KEYS, answer("us-east-1", "s3.amazonaws.com", "s3.amazonaws.com", "/orchard/note", "environment", "env-session")],
         ["static before process", DEFAULT + KEYS + "credential_process=unused-fixture\n", "", {}, answer],
-        ["services", service, "", {}, "services"],
+        ["services", service, "", {}, answer("us-east-1", "127.0.0.1", "127.0.0.1", "/from-services/orchard/note")],
         ["missing services", DEFAULT + KEYS + "services=unresolved\n", "", {}, "services"],
         ["SSO", DEFAULT + KEYS + "sso_session=canopy\n", "", {}, "SSO"],
         ["external process", DEFAULT + "credential_process=unused-fixture\n", "", {}, "credential_process"],
         ["role", DEFAULT + "role_arn=orchard\nsource_profile=source\n" + KEYS, "", {}, "role_arn"],
         ["explicit profile provider", DEFAULT + "role_arn=orchard\nsource_profile=source\n", "", ENV_KEYS, "role_arn"],
-        ["metadata", DEFAULT, "", {"AWS_EC2_METADATA_DISABLED"=>nil}, "instance metadata"],
-        ["container", DEFAULT, "", {"AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"=>"/fixture"}, "container credentials"],
+        ["metadata", DEFAULT, "", {"AWS_EC2_METADATA_DISABLED"=>nil}, selected_provider("instance metadata", "InstanceProfileCredentials")],
+        ["container", DEFAULT, "", {"AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"=>"/fixture"}, selected_provider("container credentials", "ECSCredentials")],
         ["unused token file", DEFAULT + KEYS, "", {"AWS_WEB_IDENTITY_TOKEN_FILE"=>File.join(dir, "unused")}, answer],
-        ["web identity", DEFAULT + KEYS, "", {"AWS_WEB_IDENTITY_TOKEN_FILE"=>File.join(dir, "unused"), "AWS_ROLE_ARN"=>"orchard"}, "AWS_WEB_IDENTITY_TOKEN_FILE"]
+        ["web identity", DEFAULT + KEYS, "", {"AWS_WEB_IDENTITY_TOKEN_FILE"=>File.join(dir, "unused"), "AWS_ROLE_ARN"=>"orchard"},
+         selected_provider("AWS_WEB_IDENTITY_TOKEN_FILE", "AssumeRoleWebIdentityCredentials")]
       ]
+      cases.concat(setting_cases(dir, ruby))
+      require_relative "../aws-s3/shapes"
+      keys_read = Aws::S3::Shapes::PROFILE_KEYS
+      supported = %w[region ca_bundle retry_mode max_attempts correct_clock_skew request_checksum_calculation
+                     response_checksum_validation ignore_configured_endpoint_urls use_fips_endpoint use_dualstack_endpoint
+                     s3_us_east_1_regional_endpoint]
+      (keys_read - supported).each do |key|
+        cases << ["selected " + key, DEFAULT + KEYS + key + "=fixture\n", "", {}, key]
+      end
+      commands = {"CRuby" => [ruby, "-I" + Conformance::ROOT, SOURCE], "Spinel" => [bin]}
+      commands["gem"] = [ruby, "-r" + File.join(__dir__, "provider_selection"), SOURCE] if oracle
       cases.each do |name, cc, kc, env, expected|
         default_files = name == "default paths"
         File.write(default_files ? File.join(dir, ".aws/config") : config, cc)
         File.write(default_files ? File.join(dir, ".aws/credentials") : credentials, kc)
-        commands = {"CRuby" => [ruby, "-I" + Conformance::ROOT, SOURCE], "Spinel" => [bin]}
-        commands["gem"] = [ruby, "-r" + File.join(__dir__, "versions"), SOURCE] if oracle && expected.is_a?(Array)
         commands.each do |runtime, cmd|
+          next if runtime == "gem" && expected.is_a?(String)
+          wanted = expected.is_a?(Hash) ? expected.fetch(runtime == "gem" ? :sdk : :refusal) : expected
           out, err, status = Open3.capture3(base.merge(env), *cmd, name)
           raise "#{name}/#{runtime}: #{err.lines.first(2).join}" unless status.success?
           got = JSON.parse(out)
-          ok = expected.is_a?(String) ? (got.first == "Aws::Errors::UnsupportedConfigurationError" && got.last.include?(expected)) : got == expected
-          raise "#{name}/#{runtime}: expected #{expected.inspect}, got #{got.inspect}" unless ok
+          ok = wanted.is_a?(String) ? (got.first == "Aws::Errors::UnsupportedConfigurationError" && got.last.include?(wanted)) : got == wanted
+          raise "#{name}/#{runtime}: expected #{wanted.inspect}, got #{got.inspect}" unless ok
         end
       end
+      File.write(credentials, "")
+      check_transfers(dir, commands, base, config)
+      puts "profile transfers PASS (4 loopback TLS cases per client)"
       puts "profiles PASS (#{cases.size} isolated profile and provider cases)"
     end
   end

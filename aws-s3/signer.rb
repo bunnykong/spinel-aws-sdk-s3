@@ -5,12 +5,13 @@ require "openssl"
 
 module Aws
   class Credentials
-    attr_reader :access_key_id, :secret_access_key, :session_token
+    attr_reader :access_key_id, :secret_access_key, :session_token, :account_id
 
-    def initialize(access_key_id, secret_access_key, session_token = nil)
+    def initialize(access_key_id, secret_access_key, session_token = nil, account_id: nil)
       @access_key_id = access_key_id
       @secret_access_key = secret_access_key
       @session_token = session_token
+      @account_id = account_id
     end
 
     def inspect = "#<Aws::Credentials access_key_id=#{@access_key_id.inspect}>"
@@ -45,10 +46,19 @@ module Aws
         stamp[0, 8] + "/" + @region + "/s3/aws4_request"
       end
 
-      def calculate(method, path, pairs, headers, payload_hash, stamp)
+      def calculate(method, path, pairs, headers, payload_hash, stamp, raw_query = nil)
         names = headers.keys.sort
         lines = names.map { |name| name + ":" + headers.fetch(name).strip.gsub(/[ \t]+/, " ") }
-        canonical = [method, path, Signer.query(pairs, true), lines.join("\n") + "\n",
+        query = if raw_query
+                  fields = raw_query.split("&").map { |field| field.include?("=") ? field : field + "=" }
+                  fields.each_with_index.sort_by do |field, index|
+                    name, value = field.split("=")
+                    [name, value, index]
+                  end.map(&:first).join("&")
+                else
+                  Signer.query(pairs, true)
+                end
+        canonical = [method, path, query, lines.join("\n") + "\n",
                      names.join(";"), payload_hash].join("\n")
         to_sign = [ALGORITHM, stamp, scope(stamp), OpenSSL::Digest::SHA256.hexdigest(canonical)].join("\n")
         key = "AWS4" + @credentials.secret_access_key
@@ -56,14 +66,14 @@ module Aws
         Signature.new(canonical, to_sign, OpenSSL::HMAC.hexdigest("SHA256", key, to_sign))
       end
 
-      def authorize(method, path, pairs, headers, payload_hash, time)
+      def authorize(method, path, pairs, headers, payload_hash, time, raw_query = nil)
         raise Aws::Errors::MissingCredentialsError, "missing credentials for signing" unless @credentials.set?
         stamp = time.getutc.strftime("%Y%m%dT%H%M%SZ")
         headers["x-amz-date"] = stamp
         headers["x-amz-content-sha256"] = payload_hash
         token = @credentials.session_token
         headers["x-amz-security-token"] = token if token
-        sig = calculate(method, path, pairs, headers, payload_hash, stamp)
+        sig = calculate(method, path, pairs, headers, payload_hash, stamp, raw_query)
         names = headers.keys.sort.join(";")
         headers["authorization"] = "#{ALGORITHM} Credential=#{@credentials.access_key_id}/#{scope(stamp)}, " \
                                    "SignedHeaders=#{names}, Signature=#{sig.signature}"

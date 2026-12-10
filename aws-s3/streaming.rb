@@ -8,12 +8,10 @@ module Seahorse
   module Client
     module Http
       class Headers
-        include Enumerable
-
         def initialize = @fields = {}
         def [](name) = @fields[name.to_s.downcase]
         def []=(name, value)
-          @fields[name.to_s.downcase] = value
+          @fields[name.to_s.downcase] = value.to_s
         end
         def key?(name) = @fields.key?(name.to_s.downcase)
         alias include? key?
@@ -28,11 +26,11 @@ module Seahorse
         def values = @fields.values
         def values_at(*names) = names.map { |n| self[n] }
         def delete(name) = @fields.delete(name.to_s.downcase)
-        def clear = @fields.clear
+        def clear = @fields = {}
         def to_h = @fields.dup
         alias to_hash to_h
         def update(other)
-          other.each { |k, v| self[k] = v }
+          other.each_pair { |k, v| self[k] = v }
           self
         end
       end
@@ -64,8 +62,8 @@ module Seahorse
 
       def write(bytes)
         @callback.call(bytes, @headers)
+      ensure
         @size += bytes.bytesize
-        bytes.bytesize
       end
 
       def read(count = nil, buffer = nil)
@@ -99,7 +97,6 @@ module Aws
         def write(bytes) = @file.write(bytes)
         def read(*args) = @file.read(*args)
         def size = @file.size
-        def path = @file.path
         def open? = !@file.closed?
         def close = @file.close
         def rewind; end
@@ -140,7 +137,11 @@ module Aws
       end
 
       def cannot_reset?
-        @received > 0 && @target && !@target.respond_to?(:truncate)
+        @output && @target && !@target.respond_to?(:truncate)
+      end
+
+      def reset_target
+        @target.truncate(0) if @output && @target
       end
 
       def read(res, resume_at)
@@ -167,6 +168,8 @@ module Aws
           end
         end
         wire
+      ensure
+        @target.rewind if @output && @target
       end
 
       def finish(wire)
@@ -177,7 +180,7 @@ module Aws
             raise Aws::Errors::ChecksumError, "checksum mismatch: expected #{@expected}, computed #{@digest.encoded}"
           end
           @context.checksum_validated = @digest.name if @digest
-          output.rewind if output.respond_to?(:rewind)
+          output.rewind if !output.equal?(@target) && output.respond_to?(:rewind)
           close_file
         else
           output.rewind
@@ -200,7 +203,7 @@ module Aws
         expected = "bytes #{offset}-#{@total - 1}/#{@total}"
         size = headers["content-length"]
         unless status == 206 && headers["content-range"] == expected &&
-               (!size || size == (@total - offset).to_s) && (!@etag || headers["etag"] == @etag)
+               (!size || size == (@total - offset).to_s) && headers["etag"] == @etag
           raise InvalidResume, "resumed GET requires the original ETag and Content-Range #{expected}"
         end
       end
@@ -223,10 +226,6 @@ module Aws
                       Plugins::RetryableBlockIO.new(@callback, headers)
                     end
         elsif @target
-          if @output
-            @target.rewind
-            @target.truncate(0) if @target.respond_to?(:truncate)
-          end
           @output = @target
         else
           @output = StringIO.new("".b)
@@ -266,6 +265,7 @@ module Aws
               end
             else
               output.write(chunk)
+              @target.write(chunk) if !stream && @output && @target
             end
             count += chunk.bytesize
             if stream
@@ -306,6 +306,7 @@ module Aws
 
       def interpret(wire, success)
         raw = wire.body.string.lstrip
+        wire.body = @target if @output && @target
         needs_xml = Shapes::MEMBERS.fetch(@model.output).any? { |_, ref| ref.location == :body && ref.type != :blob }
         if wire.status_code == 200 && needs_xml && !raw.match?(/<[A-Za-z0-9_]/)
           wire.status_code = 500

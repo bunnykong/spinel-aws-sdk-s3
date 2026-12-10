@@ -3,7 +3,6 @@
 require_relative "versions"
 require_relative "signing_cases"
 require "json"
-require "base64"
 
 # The public presign API returns only the URL. Capture the intermediate values
 # returned by the pinned signer's methods, leaving their implementation intact.
@@ -32,17 +31,14 @@ SigningCases.operations(client) do |name, response|
   headers = request.headers.to_h.reject do |k, _|
     %w[authorization user-agent expect content-length x-amz-date amz-sdk-invocation-id amz-sdk-request].include?(k.downcase)
   end
-  # Both checksum representations are accepted by S3. Sign the required MD5
-  # representation of the SDK's independently serialized XML for these APIs.
-  if %w[delete_objects put_object_tagging].include?(name)
-    headers.delete("x-amz-sdk-checksum-algorithm")
-    headers.delete("x-amz-checksum-crc32")
-    headers["content-md5"] = Base64.strict_encode64(OpenSSL::Digest::MD5.digest(body))
-  end
   headers["x-amz-date"] = SigningCases::CLOCK.strftime("%Y%m%dT%H%M%SZ")
   sig = oracle.sign_request(http_method: request.http_method, url: request.endpoint, headers: headers, body: body)
   puts JSON.generate([name, [sig.canonical_request, sig.string_to_sign, sig.signature]])
 end
+uri = URI.parse(SigningCases::ENDPOINT + "/after?" + SigningCases::REDIRECT_QUERY)
+request = oracle.sign_request(http_method: "GET", url: uri, body: "",
+                              headers: {"x-amz-date" => SigningCases::CLOCK.strftime("%Y%m%dT%H%M%SZ")})
+puts JSON.generate(["redirect query", [request.canonical_request, request.string_to_sign, request.signature]])
 SigningCases.presigns(Aws::S3::Presigner.new(client: client)) do |name, url, headers, type|
   uri = URI.parse(url)
   original = uri.query.split("&").reject { |pair| pair.start_with?("X-Amz-") }.join("&")

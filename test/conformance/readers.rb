@@ -12,6 +12,7 @@ c = peer_client("surface-head_object")
 r = c.head_object({:bucket => "bucket", :key => "object"})
 observe("head_object/response") { r.class.name }
 observe("head_object/data") { r.data.class.name }
+observe("head_object/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("head_object.delete_marker") { typed(r.delete_marker) }
 observe("head_object.accept_ranges") { typed(r.accept_ranges) }
 observe("head_object.expiration") { typed(r.expiration) }
@@ -61,6 +62,7 @@ c = peer_client("surface-get_object")
 r = c.get_object({:bucket => "bucket", :key => "object"})
 observe("get_object/response") { r.class.name }
 observe("get_object/data") { r.data.class.name }
+observe("get_object/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("get_object.body") { v = r.body; [v.class.name, v.read] }
 observe("get_object.delete_marker") { typed(r.delete_marker) }
 observe("get_object.accept_ranges") { typed(r.accept_ranges) }
@@ -110,6 +112,7 @@ c = peer_client("surface-put_object")
 r = c.put_object({:body => "payload", :bucket => "bucket", :key => "object"})
 observe("put_object/response") { r.class.name }
 observe("put_object/data") { r.data.class.name }
+observe("put_object/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("put_object.expiration") { typed(r.expiration) }
 observe("put_object.etag") { typed(r.etag) }
 observe("put_object.checksum_crc32") { typed(r.checksum_crc32) }
@@ -137,6 +140,7 @@ c = peer_client("surface-delete_object")
 r = c.delete_object({:bucket => "bucket", :key => "object"})
 observe("delete_object/response") { r.class.name }
 observe("delete_object/data") { r.data.class.name }
+observe("delete_object/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("delete_object.delete_marker") { typed(r.delete_marker) }
 observe("delete_object.version_id") { typed(r.version_id) }
 observe("delete_object.request_charged") { typed(r.request_charged) }
@@ -145,6 +149,7 @@ c = peer_client("surface-delete_objects")
 r = c.delete_objects({:bucket => "bucket", :delete => {:objects => [{:key => "object"}], :quiet => false}})
 observe("delete_objects/response") { r.class.name }
 observe("delete_objects/data") { r.data.class.name }
+observe("delete_objects/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("delete_objects.deleted") { v = r.deleted; [v.class.name, v.size] }
 observe("delete_objects.deleted[0]") { r.deleted.first.class.name }
 observe("delete_objects.deleted[0].key") { typed(r.deleted.first.key) }
@@ -163,6 +168,7 @@ c = peer_client("surface-copy_object")
 r = c.copy_object({:bucket => "bucket", :copy_source => "bucket/source%20key?versionId=v%2B1", :key => "object"})
 observe("copy_object/response") { r.class.name }
 observe("copy_object/data") { r.data.class.name }
+observe("copy_object/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("copy_object.copy_object_result") { r.copy_object_result.class.name }
 observe("copy_object.copy_object_result.etag") { typed(r.copy_object_result.etag) }
 observe("copy_object.copy_object_result.last_modified") { typed(r.copy_object_result.last_modified) }
@@ -192,6 +198,7 @@ c = peer_client("surface-list_objects_v2")
 r = c.list_objects_v2({:bucket => "bucket"})
 observe("list_objects_v2/response") { r.class.name }
 observe("list_objects_v2/data") { r.data.class.name }
+observe("list_objects_v2/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("list_objects_v2.is_truncated") { typed(r.is_truncated) }
 observe("list_objects_v2.contents") { v = r.contents; [v.class.name, v.size] }
 observe("list_objects_v2.contents[0]") { r.contents.first.class.name }
@@ -227,6 +234,7 @@ c = peer_client("surface-list_object_versions")
 r = c.list_object_versions({:bucket => "bucket"})
 observe("list_object_versions/response") { r.class.name }
 observe("list_object_versions/data") { r.data.class.name }
+observe("list_object_versions/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("list_object_versions.is_truncated") { typed(r.is_truncated) }
 observe("list_object_versions.key_marker") { typed(r.key_marker) }
 observe("list_object_versions.version_id_marker") { typed(r.version_id_marker) }
@@ -273,6 +281,7 @@ c = peer_client("surface-create_multipart_upload")
 r = c.create_multipart_upload({:bucket => "bucket", :key => "object"})
 observe("create_multipart_upload/response") { r.class.name }
 observe("create_multipart_upload/data") { r.data.class.name }
+observe("create_multipart_upload/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("create_multipart_upload.abort_date") { typed(r.abort_date) }
 observe("create_multipart_upload.abort_rule_id") { typed(r.abort_rule_id) }
 observe("create_multipart_upload.bucket") { typed(r.bucket) }
@@ -292,6 +301,7 @@ c = peer_client("surface-upload_part")
 r = c.upload_part({:body => "payload", :bucket => "bucket", :key => "object", :part_number => 1, :upload_id => "sample"})
 observe("upload_part/response") { r.class.name }
 observe("upload_part/data") { r.data.class.name }
+observe("upload_part/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("upload_part.server_side_encryption") { typed(r.server_side_encryption) }
 observe("upload_part.etag") { typed(r.etag) }
 observe("upload_part.checksum_crc32") { typed(r.checksum_crc32) }
@@ -314,6 +324,7 @@ c = peer_client("surface-upload_part_copy")
 r = c.upload_part_copy({:bucket => "bucket", :copy_source => "bucket/source%20key?versionId=v%2B1", :key => "object", :part_number => 1, :upload_id => "sample"})
 observe("upload_part_copy/response") { r.class.name }
 observe("upload_part_copy/data") { r.data.class.name }
+observe("upload_part_copy/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("upload_part_copy.copy_source_version_id") { typed(r.copy_source_version_id) }
 observe("upload_part_copy.copy_part_result") { r.copy_part_result.class.name }
 observe("upload_part_copy.copy_part_result.etag") { typed(r.copy_part_result.etag) }
@@ -339,6 +350,7 @@ c = peer_client("surface-complete_multipart_upload")
 r = c.complete_multipart_upload({:bucket => "bucket", :key => "object", :multipart_upload => {:parts => [{:part_number => 1, :etag => "\"sample\""}]}, :upload_id => "sample"})
 observe("complete_multipart_upload/response") { r.class.name }
 observe("complete_multipart_upload/data") { r.data.class.name }
+observe("complete_multipart_upload/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("complete_multipart_upload.location") { typed(r.location) }
 observe("complete_multipart_upload.bucket") { typed(r.bucket) }
 observe("complete_multipart_upload.key") { typed(r.key) }
@@ -365,18 +377,21 @@ c = peer_client("surface-abort_multipart_upload")
 r = c.abort_multipart_upload({:bucket => "bucket", :key => "object", :upload_id => "sample"})
 observe("abort_multipart_upload/response") { r.class.name }
 observe("abort_multipart_upload/data") { r.data.class.name }
+observe("abort_multipart_upload/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("abort_multipart_upload.request_charged") { typed(r.request_charged) }
 
 c = peer_client("surface-put_object_tagging")
 r = c.put_object_tagging({:bucket => "bucket", :key => "object", :tagging => {:tag_set => [{:key => "color", :value => "blue"}]}})
 observe("put_object_tagging/response") { r.class.name }
 observe("put_object_tagging/data") { r.data.class.name }
+observe("put_object_tagging/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("put_object_tagging.version_id") { typed(r.version_id) }
 
 c = peer_client("surface-get_object_tagging")
 r = c.get_object_tagging({:bucket => "bucket", :key => "object"})
 observe("get_object_tagging/response") { r.class.name }
 observe("get_object_tagging/data") { r.data.class.name }
+observe("get_object_tagging/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("get_object_tagging.version_id") { typed(r.version_id) }
 observe("get_object_tagging.tag_set") { v = r.tag_set; [v.class.name, v.size] }
 observe("get_object_tagging.tag_set[0]") { r.tag_set.first.class.name }
@@ -387,6 +402,7 @@ c = peer_client("surface-get_object_attributes")
 r = c.get_object_attributes({:bucket => "bucket", :key => "object", :object_attributes => ["ObjectSize"]})
 observe("get_object_attributes/response") { r.class.name }
 observe("get_object_attributes/data") { r.data.class.name }
+observe("get_object_attributes/size") { [r.respond_to?(:size), r.size, r.members.size] }
 observe("get_object_attributes.delete_marker") { typed(r.delete_marker) }
 observe("get_object_attributes.last_modified") { typed(r.last_modified) }
 observe("get_object_attributes.version_id") { typed(r.version_id) }

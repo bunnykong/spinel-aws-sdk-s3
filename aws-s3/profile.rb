@@ -7,23 +7,36 @@ module Aws
 
   module S3
     class Profile
+      SUPPORTED = %w[region ca_bundle retry_mode max_attempts correct_clock_skew request_checksum_calculation
+                     response_checksum_validation ignore_configured_endpoint_urls use_fips_endpoint
+                     use_dualstack_endpoint s3_us_east_1_regional_endpoint].freeze
+
       def initialize(options)
         @options = options
-        name = options[:profile] || ENV["AWS_PROFILE"] || "default"
-        config_file = ENV["AWS_CONFIG_FILE"] || File.expand_path("~/.aws/config")
-        credentials_file = ENV["AWS_SHARED_CREDENTIALS_FILE"] || File.expand_path("~/.aws/credentials")
-        @sections = ENV["AWS_SDK_CONFIG_OPT_OUT"] ? {} : sections(config_file)
-        @config = @sections.fetch("profile " + name, {})
-        @keys = sections(credentials_file).fetch("profile " + name, {})
-        @settings = @config.merge(@keys)
+        @config_enabled = !ENV["AWS_SDK_CONFIG_OPT_OUT"]
+        name = options[:profile] || ENV["AWS_PROFILE"]
+        @sections = @config_enabled ? sections(ENV["AWS_CONFIG_FILE"] || "~/.aws/config") : {}
+        key_sections = sections(ENV["AWS_SHARED_CREDENTIALS_FILE"] || "~/.aws/credentials")
+        selected = name || "default"
+        @config = @sections.fetch(selected, {})
+        @settings = @config.merge(key_sections.fetch(selected, {}))
+        # DEFAULT_PROFILE is an alias in the SDK credential chain only.
+        identity = name || ENV["AWS_DEFAULT_PROFILE"] || "default"
+        @sources = [key_sections.fetch(identity, {}), @sections.fetch(identity, {})]
+        (Shapes::PROFILE_KEYS - SUPPORTED).each do |key|
+          env_key = key == "endpoint_discovery_enabled" ? "AWS_ENABLE_ENDPOINT_DISCOVERY" : "AWS_" + key.upcase
+          unsupported(env_key) if ENV[env_key]
+          unsupported(key) if @settings[key]
+        end
       end
 
       def region
-        @options[:region] || ENV["AWS_REGION"] || ENV["AMAZON_REGION"] || ENV["AWS_DEFAULT_REGION"] || @settings["region"]
+        env = ENV["AWS_REGION"] || ENV["AMAZON_REGION"] || ENV["AWS_DEFAULT_REGION"]
+        @options[:region] || (env unless env.to_s.empty?) || @settings["region"]
       end
 
-      def setting(key, env_name, default)
-        @options.fetch(key) { ENV[env_name] || @settings[key.to_s] || default }
+      def setting(key, env_name, default, file_key = key.to_s)
+        @options.fetch(key) { ENV[env_name] || @settings[file_key] || default }
       end
 
       def flag(key, env_name, default = false)
@@ -32,8 +45,9 @@ module Aws
           return value if value.nil? || value == true || value == false
           raise ArgumentError, "#{key} must be a boolean"
         end
-        value = setting(key, env_name, default)
-        value == true || value == "true"
+        value = setting(key, env_name, default).to_s
+        value = value.downcase if key == :ignore_configured_endpoint_urls
+        value == "true"
       end
 
       def endpoint
@@ -41,44 +55,84 @@ module Aws
         return nil if flag(:ignore_configured_endpoint_urls, "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS")
         url = ENV["AWS_ENDPOINT_URL_S3"] || ENV["AWS_ENDPOINT_URL"]
         return url if url
-        services = @config["services"]
-        if services
-          service = @sections["services " + services]
-          unsupported("services " + services) if !service || service.key?("s3.endpoint_url")
+        if (name = @config["services"])
+          service = @sections["services " + name]
+          unsupported("services " + name) unless service
+          return service["s3.endpoint_url"] if service["s3.endpoint_url"]
         end
         @config["endpoint_url"]
       end
 
+      def retry_mode
+        return @options[:retry_mode] if @options.key?(:retry_mode)
+        default = ENV["AWS_NEW_RETRIES_2026"].to_s.downcase == "true" ? "standard" : "legacy"
+        value = setting(:retry_mode, "AWS_RETRY_MODE", default)
+        raise ArgumentError, "unsupported retry_mode #{value.inspect}" unless %w[legacy standard adaptive].include?(value)
+        value
+      end
+
+      def max_attempts
+        return @options[:max_attempts] if @options.key?(:max_attempts)
+        value = setting(:max_attempts, "AWS_MAX_ATTEMPTS", 3).to_i
+        raise ArgumentError, "max_attempts must be positive" unless value > 0
+        value
+      end
+
+      def checksum_policy(name)
+        return @options[name] if @options.key?(name)
+        value = setting(name, "AWS_" + name.to_s.upcase, "when_supported").downcase
+        raise ArgumentError, "unsupported #{name} #{value.inspect}" unless %w[when_supported when_required].include?(value)
+        value
+      end
+
       def credentials
-        object = @options[:credentials]
-        if object
+        if (object = @options[:credentials])
           raise ArgumentError, "unsupported credentials provider; expected Aws::Credentials" unless object.is_a?(Credentials)
           return object
         end
-        pair = Credentials.new(@options[:access_key_id], @options[:secret_access_key], @options[:session_token])
+        pair = Credentials.new(@options[:access_key_id], @options[:secret_access_key], @options[:session_token], account_id: @options[:account_id])
         return pair if pair.set?
-        from_env = Credentials.new(ENV["AWS_ACCESS_KEY_ID"], ENV["AWS_SECRET_ACCESS_KEY"], ENV["AWS_SESSION_TOKEN"])
-        return from_env if !@options[:profile] && from_env.set?
-        web_identity = ENV["AWS_ROLE_ARN"] && ENV["AWS_WEB_IDENTITY_TOKEN_FILE"]
-        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if !@options[:profile] && web_identity
-        if @settings["role_arn"] || @settings["sso_session"] || (@settings["sso_start_url"] && @settings["sso_account_id"])
-          unsupported(@settings["role_arn"] ? "role_arn" : "SSO")
+        env = Credentials.new(ENV["AWS_ACCESS_KEY_ID"] || ENV["AMAZON_ACCESS_KEY_ID"] || ENV["AWS_ACCESS_KEY"],
+                              ENV["AWS_SECRET_ACCESS_KEY"] || ENV["AMAZON_SECRET_ACCESS_KEY"] || ENV["AWS_SECRET_KEY"],
+                              ENV["AWS_SESSION_TOKEN"] || ENV["AMAZON_SESSION_TOKEN"], account_id: ENV["AWS_ACCOUNT_ID"])
+        if @options[:profile]
+          selected = profile_credentials
+          return selected if selected
         end
-        [@keys, @config].each do |source|
-          static = Credentials.new(source["aws_access_key_id"], source["aws_secret_access_key"], source["aws_session_token"])
-          return static if static.set?
+        return env if env.set?
+        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if ENV["AWS_ROLE_ARN"] && ENV["AWS_WEB_IDENTITY_TOKEN_FILE"]
+        selected = profile_credentials
+        return selected if selected
+        unsupported("container credentials") if ENV["AWS_CONTAINER_CREDENTIALS_FULL_URI"] || ENV["AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"]
+        unless ENV["AWS_EC2_METADATA_DISABLED"].to_s.downcase == "true"
+          key = %w[ec2_metadata_service_endpoint ec2_metadata_service_endpoint_mode ec2_metadata_v1_disabled].find { |k| @settings[k] }
+          unsupported(key || "instance metadata")
         end
-        provider = %w[credential_process sso_start_url credential_source web_identity_token_file login_session].find { |key| @settings[key] }
-        unsupported(provider) if provider
-        return from_env if from_env.set?
-        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if web_identity
-        container = ENV["AWS_CONTAINER_CREDENTIALS_FULL_URI"] || ENV["AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"]
-        unsupported("container credentials") if container
-        unsupported("instance metadata") unless ENV["AWS_EC2_METADATA_DISABLED"].to_s.downcase == "true"
-        from_env
+        env
       end
 
       private
+
+      def profile_credentials
+        if @config_enabled
+          @sources.each do |source|
+            if (key = %w[sso_session sso_account_id sso_role_name].find { |k| source[k] })
+              unsupported("SSO (#{key})")
+            end
+            key = %w[role_arn source_profile credential_source].find { |k| source[k] }
+            unsupported(key) if key
+          end
+        end
+        @sources.each do |source|
+          keys = Credentials.new(source["aws_access_key_id"], source["aws_secret_access_key"],
+                                 source["aws_session_token"], account_id: source["aws_account_id"])
+          return keys if keys.set?
+        end
+        if @config_enabled
+          %w[login_session credential_process].each { |k| unsupported(k) if @sources.any? { |s| s[k] } }
+        end
+        nil
+      end
 
       def unsupported(name)
         raise Aws::Errors::UnsupportedConfigurationError, "unsupported AWS configuration: #{name}"
@@ -88,34 +142,23 @@ module Aws
         result = {}
         section = nil
         group = nil
-        group_indent = 0
-        File.foreach(path) do |raw|
-          line = raw.strip
-          next if line.empty? || line.start_with?("#", ";")
-          header = line[/\A\[([^\]]+)\]/, 1]
-          if header
-            name = if header.match?(/\Aservices\s+/)
-                     header.sub(/\Aservices\s+/, "services ")
-                   else
-                     "profile " + header.sub(/\Aprofile\s+/, "")
-                   end
-            section = (result[name] ||= {})
+        File.foreach(File.expand_path(path)) do |raw|
+          line = raw.sub(/\s;.*$/, "").rstrip
+          if (header = line[/\A\[([^\[\]]+)\]\s*(?:#.+)?\z/, 1])
+            section = (result[header.sub(/\Aprofile\s+/, "")] ||= {})
             group = nil
-          elsif section
-            key, value = line.split("=", 2)
-            raise ArgumentError, "malformed AWS shared configuration in #{path}" unless value
-            key, value = key.strip, value.strip
-            indent = raw.size - raw.lstrip.size
-            group = nil if group && indent <= group_indent
-            section[group ? group + "." + key : key] = value
-            if value.empty?
-              group = key
-              group_indent = indent
+          elsif section && (item = /\A(\s*)([^#;=][^=]*?)\s*=\s*(.*)\z/.match(line))
+            indent, key, value = item[1], item[2], item[3]
+            if indent.empty?
+              group = value.empty? ? key : nil
+              section[key] = value unless value.empty?
+            elsif group && !value.empty?
+              section[group + "." + key] = value
             end
           end
         end
         result
-      rescue Errno::ENOENT
+      rescue Errno::ENOENT, Errno::EACCES
         {}
       end
     end

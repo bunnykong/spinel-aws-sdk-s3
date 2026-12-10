@@ -1969,52 +1969,68 @@ module Aws
     end
     class Client
       def head_object(params = {}, &block)
-        call(:head_object, params, &block)
+        data, context = execute(:head_object, params, &block)
+        Seahorse::Client::Response.for_head_object(data, context, Shapes::OPERATIONS.fetch(:head_object))
       end
       def get_object(params = {}, &block)
-        call(:get_object, params, &block)
+        data, context = execute(:get_object, params, &block)
+        Seahorse::Client::Response.for_get_object(data, context, Shapes::OPERATIONS.fetch(:get_object))
       end
       def put_object(params = {}, &block)
-        call(:put_object, params, &block)
+        data, context = execute(:put_object, params, &block)
+        Seahorse::Client::Response.for_put_object(data, context, Shapes::OPERATIONS.fetch(:put_object))
       end
       def delete_object(params = {}, &block)
-        call(:delete_object, params, &block)
+        data, context = execute(:delete_object, params, &block)
+        Seahorse::Client::Response.for_delete_object(data, context, Shapes::OPERATIONS.fetch(:delete_object))
       end
       def delete_objects(params = {}, &block)
-        call(:delete_objects, params, &block)
+        data, context = execute(:delete_objects, params, &block)
+        Seahorse::Client::Response.for_delete_objects(data, context, Shapes::OPERATIONS.fetch(:delete_objects))
       end
       def copy_object(params = {}, &block)
-        call(:copy_object, params, &block)
+        data, context = execute(:copy_object, params, &block)
+        Seahorse::Client::Response.for_copy_object(data, context, Shapes::OPERATIONS.fetch(:copy_object))
       end
       def list_objects_v2(params = {}, &block)
-        call(:list_objects_v2, params, &block)
+        data, context = execute(:list_objects_v2, params, &block)
+        Seahorse::Client::Response.for_list_objects_v2(data, context, Shapes::OPERATIONS.fetch(:list_objects_v2))
       end
       def list_object_versions(params = {}, &block)
-        call(:list_object_versions, params, &block)
+        data, context = execute(:list_object_versions, params, &block)
+        Seahorse::Client::Response.for_list_object_versions(data, context, Shapes::OPERATIONS.fetch(:list_object_versions))
       end
       def create_multipart_upload(params = {}, &block)
-        call(:create_multipart_upload, params, &block)
+        data, context = execute(:create_multipart_upload, params, &block)
+        Seahorse::Client::Response.for_create_multipart_upload(data, context, Shapes::OPERATIONS.fetch(:create_multipart_upload))
       end
       def upload_part(params = {}, &block)
-        call(:upload_part, params, &block)
+        data, context = execute(:upload_part, params, &block)
+        Seahorse::Client::Response.for_upload_part(data, context, Shapes::OPERATIONS.fetch(:upload_part))
       end
       def upload_part_copy(params = {}, &block)
-        call(:upload_part_copy, params, &block)
+        data, context = execute(:upload_part_copy, params, &block)
+        Seahorse::Client::Response.for_upload_part_copy(data, context, Shapes::OPERATIONS.fetch(:upload_part_copy))
       end
       def complete_multipart_upload(params = {}, &block)
-        call(:complete_multipart_upload, params, &block)
+        data, context = execute(:complete_multipart_upload, params, &block)
+        Seahorse::Client::Response.for_complete_multipart_upload(data, context, Shapes::OPERATIONS.fetch(:complete_multipart_upload))
       end
       def abort_multipart_upload(params = {}, &block)
-        call(:abort_multipart_upload, params, &block)
+        data, context = execute(:abort_multipart_upload, params, &block)
+        Seahorse::Client::Response.for_abort_multipart_upload(data, context, Shapes::OPERATIONS.fetch(:abort_multipart_upload))
       end
       def put_object_tagging(params = {}, &block)
-        call(:put_object_tagging, params, &block)
+        data, context = execute(:put_object_tagging, params, &block)
+        Seahorse::Client::Response.for_put_object_tagging(data, context, Shapes::OPERATIONS.fetch(:put_object_tagging))
       end
       def get_object_tagging(params = {}, &block)
-        call(:get_object_tagging, params, &block)
+        data, context = execute(:get_object_tagging, params, &block)
+        Seahorse::Client::Response.for_get_object_tagging(data, context, Shapes::OPERATIONS.fetch(:get_object_tagging))
       end
       def get_object_attributes(params = {}, &block)
-        call(:get_object_attributes, params, &block)
+        data, context = execute(:get_object_attributes, params, &block)
+        Seahorse::Client::Response.for_get_object_attributes(data, context, Shapes::OPERATIONS.fetch(:get_object_attributes))
       end
       def create_bucket(*) = raise(ArgumentError, "unsupported S3 operation create_bucket")
       def create_bucket_metadata_configuration(*) = raise(ArgumentError, "unsupported S3 operation create_bucket_metadata_configuration")
@@ -2124,6 +2140,11 @@ module Seahorse
   module Client
     class Response
       module HeadObjectOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::HeadObjectOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def delete_marker = data[:delete_marker]
         def delete_marker=(value)
           data[:delete_marker] = value
@@ -2302,6 +2323,11 @@ module Seahorse
         end
       end
       module GetObjectOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::GetObjectOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def body = data[:body]
         def body=(value)
           data[:body] = value
@@ -2480,6 +2506,11 @@ module Seahorse
         end
       end
       module PutObjectOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::PutObjectOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def expiration = data[:expiration]
         def expiration=(value)
           data[:expiration] = value
@@ -2570,6 +2601,11 @@ module Seahorse
         end
       end
       module DeleteObjectOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::DeleteObjectOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def delete_marker = data[:delete_marker]
         def delete_marker=(value)
           data[:delete_marker] = value
@@ -2584,6 +2620,11 @@ module Seahorse
         end
       end
       module DeleteObjectsOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::DeleteObjectsOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def deleted = data[:deleted]
         def deleted=(value)
           data[:deleted] = value
@@ -2598,6 +2639,11 @@ module Seahorse
         end
       end
       module CopyObjectOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::CopyObjectOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def copy_object_result = data[:copy_object_result]
         def copy_object_result=(value)
           data[:copy_object_result] = value
@@ -2644,6 +2690,11 @@ module Seahorse
         end
       end
       module ListObjectsV2OutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::ListObjectsV2Output)
+          raise TypeError, "unexpected S3 response data"
+        end
         def is_truncated = data[:is_truncated]
         def is_truncated=(value)
           data[:is_truncated] = value
@@ -2698,6 +2749,11 @@ module Seahorse
         end
       end
       module ListObjectVersionsOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::ListObjectVersionsOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def is_truncated = data[:is_truncated]
         def is_truncated=(value)
           data[:is_truncated] = value
@@ -2756,6 +2812,11 @@ module Seahorse
         end
       end
       module CreateMultipartUploadOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::CreateMultipartUploadOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def abort_date = data[:abort_date]
         def abort_date=(value)
           data[:abort_date] = value
@@ -2814,6 +2875,11 @@ module Seahorse
         end
       end
       module UploadPartOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::UploadPartOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def server_side_encryption = data[:server_side_encryption]
         def server_side_encryption=(value)
           data[:server_side_encryption] = value
@@ -2884,6 +2950,11 @@ module Seahorse
         end
       end
       module UploadPartCopyOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::UploadPartCopyOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def copy_source_version_id = data[:copy_source_version_id]
         def copy_source_version_id=(value)
           data[:copy_source_version_id] = value
@@ -2918,6 +2989,11 @@ module Seahorse
         end
       end
       module CompleteMultipartUploadOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::CompleteMultipartUploadOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def location = data[:location]
         def location=(value)
           data[:location] = value
@@ -3004,18 +3080,33 @@ module Seahorse
         end
       end
       module AbortMultipartUploadOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::AbortMultipartUploadOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def request_charged = data[:request_charged]
         def request_charged=(value)
           data[:request_charged] = value
         end
       end
       module PutObjectTaggingOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::PutObjectTaggingOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def version_id = data[:version_id]
         def version_id=(value)
           data[:version_id] = value
         end
       end
       module GetObjectTaggingOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::GetObjectTaggingOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def version_id = data[:version_id]
         def version_id=(value)
           data[:version_id] = value
@@ -3026,6 +3117,11 @@ module Seahorse
         end
       end
       module GetObjectAttributesOutputMembers
+        def data
+          value = super
+          return value if value.is_a?(Aws::S3::Types::GetObjectAttributesOutput)
+          raise TypeError, "unexpected S3 response data"
+        end
         def delete_marker = data[:delete_marker]
         def delete_marker=(value)
           data[:delete_marker] = value
@@ -3063,72 +3159,104 @@ module Seahorse
           data[:object_size] = value
         end
       end
+      def self.for_head_object(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(HeadObjectOutputMembers)
+        response
+      end
+      def self.for_get_object(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(GetObjectOutputMembers)
+        response
+      end
+      def self.for_put_object(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(PutObjectOutputMembers)
+        response
+      end
+      def self.for_delete_object(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(DeleteObjectOutputMembers)
+        response
+      end
+      def self.for_delete_objects(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(DeleteObjectsOutputMembers)
+        response
+      end
+      def self.for_copy_object(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(CopyObjectOutputMembers)
+        response
+      end
+      def self.for_list_objects_v2(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(ListObjectsV2OutputMembers)
+        response
+      end
+      def self.for_list_object_versions(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(ListObjectVersionsOutputMembers)
+        response
+      end
+      def self.for_create_multipart_upload(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(CreateMultipartUploadOutputMembers)
+        response
+      end
+      def self.for_upload_part(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(UploadPartOutputMembers)
+        response
+      end
+      def self.for_upload_part_copy(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(UploadPartCopyOutputMembers)
+        response
+      end
+      def self.for_complete_multipart_upload(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(CompleteMultipartUploadOutputMembers)
+        response
+      end
+      def self.for_abort_multipart_upload(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(AbortMultipartUploadOutputMembers)
+        response
+      end
+      def self.for_put_object_tagging(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(PutObjectTaggingOutputMembers)
+        response
+      end
+      def self.for_get_object_tagging(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(GetObjectTaggingOutputMembers)
+        response
+      end
+      def self.for_get_object_attributes(data, context, model)
+        response = Response.new(data, context, model)
+        response.extend(GetObjectAttributesOutputMembers)
+        response
+      end
       def self.build(data, context, model)
         case model.output
-        when :HeadObjectOutput
-          head_object = Response.new(data, context, model)
-          head_object.extend(HeadObjectOutputMembers)
-          head_object
-        when :GetObjectOutput
-          get_object = Response.new(data, context, model)
-          get_object.extend(GetObjectOutputMembers)
-          get_object
-        when :PutObjectOutput
-          put_object = Response.new(data, context, model)
-          put_object.extend(PutObjectOutputMembers)
-          put_object
-        when :DeleteObjectOutput
-          delete_object = Response.new(data, context, model)
-          delete_object.extend(DeleteObjectOutputMembers)
-          delete_object
-        when :DeleteObjectsOutput
-          delete_objects = Response.new(data, context, model)
-          delete_objects.extend(DeleteObjectsOutputMembers)
-          delete_objects
-        when :CopyObjectOutput
-          copy_object = Response.new(data, context, model)
-          copy_object.extend(CopyObjectOutputMembers)
-          copy_object
-        when :ListObjectsV2Output
-          list_objects_v2 = Response.new(data, context, model)
-          list_objects_v2.extend(ListObjectsV2OutputMembers)
-          list_objects_v2
-        when :ListObjectVersionsOutput
-          list_object_versions = Response.new(data, context, model)
-          list_object_versions.extend(ListObjectVersionsOutputMembers)
-          list_object_versions
-        when :CreateMultipartUploadOutput
-          create_multipart_upload = Response.new(data, context, model)
-          create_multipart_upload.extend(CreateMultipartUploadOutputMembers)
-          create_multipart_upload
-        when :UploadPartOutput
-          upload_part = Response.new(data, context, model)
-          upload_part.extend(UploadPartOutputMembers)
-          upload_part
-        when :UploadPartCopyOutput
-          upload_part_copy = Response.new(data, context, model)
-          upload_part_copy.extend(UploadPartCopyOutputMembers)
-          upload_part_copy
-        when :CompleteMultipartUploadOutput
-          complete_multipart_upload = Response.new(data, context, model)
-          complete_multipart_upload.extend(CompleteMultipartUploadOutputMembers)
-          complete_multipart_upload
-        when :AbortMultipartUploadOutput
-          abort_multipart_upload = Response.new(data, context, model)
-          abort_multipart_upload.extend(AbortMultipartUploadOutputMembers)
-          abort_multipart_upload
-        when :PutObjectTaggingOutput
-          put_object_tagging = Response.new(data, context, model)
-          put_object_tagging.extend(PutObjectTaggingOutputMembers)
-          put_object_tagging
-        when :GetObjectTaggingOutput
-          get_object_tagging = Response.new(data, context, model)
-          get_object_tagging.extend(GetObjectTaggingOutputMembers)
-          get_object_tagging
-        when :GetObjectAttributesOutput
-          get_object_attributes = Response.new(data, context, model)
-          get_object_attributes.extend(GetObjectAttributesOutputMembers)
-          get_object_attributes
+        when :HeadObjectOutput then for_head_object(data, context, model)
+        when :GetObjectOutput then for_get_object(data, context, model)
+        when :PutObjectOutput then for_put_object(data, context, model)
+        when :DeleteObjectOutput then for_delete_object(data, context, model)
+        when :DeleteObjectsOutput then for_delete_objects(data, context, model)
+        when :CopyObjectOutput then for_copy_object(data, context, model)
+        when :ListObjectsV2Output then for_list_objects_v2(data, context, model)
+        when :ListObjectVersionsOutput then for_list_object_versions(data, context, model)
+        when :CreateMultipartUploadOutput then for_create_multipart_upload(data, context, model)
+        when :UploadPartOutput then for_upload_part(data, context, model)
+        when :UploadPartCopyOutput then for_upload_part_copy(data, context, model)
+        when :CompleteMultipartUploadOutput then for_complete_multipart_upload(data, context, model)
+        when :AbortMultipartUploadOutput then for_abort_multipart_upload(data, context, model)
+        when :PutObjectTaggingOutput then for_put_object_tagging(data, context, model)
+        when :GetObjectTaggingOutput then for_get_object_tagging(data, context, model)
+        when :GetObjectAttributesOutput then for_get_object_attributes(data, context, model)
         end
       end
     end

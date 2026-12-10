@@ -25,6 +25,15 @@ begin
   [{}, {request_checksum_calculation: "when_supported"}].each_with_index do |settings, i|
     observe("default-put-#{i}") { peer_client("upload-default-#{i}", settings).put_object(p.merge(body: "123456789")).etag }
   end
+  part = p.merge(body: "123456789", upload_id: "local", part_number: 1)
+  observe("default-upload-part") do
+    result = peer_client("upload-default-part").upload_part(part)
+    [result.context.params[:checksum_algorithm], result.etag]
+  end
+  observe("required-upload-part") do
+    result = peer_client("upload-required-part", request_checksum_calculation: "when_required").upload_part(part)
+    [result.context.params[:checksum_algorithm], result.etag]
+  end
   observe("default-batch") { peer_client("limits-batch").delete_objects(bucket: "bucket", delete: {objects: [{key: "r"}]}).deleted.size }
   observe("default-tags") { peer_client("limits-tags").put_object_tagging(p.merge(tagging: {tag_set: [{key: "k",value: "v"}]})).version_id }
 ensure

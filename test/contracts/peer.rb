@@ -7,6 +7,45 @@ class ContractPeer < ConformancePeer
 
   def response(label, count, method, route, headers)
     case label
+    when /\Avalidator-/
+      old = "ABCDEFGH"
+      current = "12345678"
+      has_tag = label.include?("with-etag")
+      if count == 1
+        fields = {"Content-Length" => "8"}
+        fields["ETag"] = '"old"' if has_tag
+        fields["ETag"] = 'W/"old"' if label.include?("-weak-")
+        fields["ETag"] = "old" if label.include?("-bare-")
+        fields["ETag"] = '"old", "new"' if label.include?("-tag-list-")
+        return [200, fields, old.byteslice(0, 4)]
+      end
+      conditions = headers["if-match"].to_s.split(",").map(&:strip)
+      return failure("PreconditionFailed", 412) unless conditions.empty? || conditions.include?("*") || conditions.include?('"new"')
+      return [206, {"ETag"=>'"new"', "Content-Range"=>"bytes 4-7/8"}, current.byteslice(4,4)]
+    when /\Asink-/
+      return [200, {"Content-Length"=>"8","ETag"=>'"one"'}, label.include?("-zero") ? "" : "ABCD"] if count == 1
+      return failure("NoSuchKey",404) if label.include?("terminal")
+      return [200, {"ETag"=>'"two"'}, "XY"]
+    when "redirect-query"
+      return [307, {"Location"=>@endpoint+"/redirect-query-final/key?flag&value=a+b&other=a%2Bb"}, ""]
+    when "redirect-query-final"
+      return [200, {}, route]
+    when "redirect-absent" then return [307, {}, ""]
+    when "redirect-retry" then return [307, {"Location"=>@endpoint+"/redirect-retry-target/key"}, ""]
+    when "redirect-retry-target"
+      return failure("SlowDown",503) if count == 1
+      return [200, {}, "done"]
+    when /\Aenvelope-/
+      fields = '<Code>InvalidObjectState</Code><Message>restore first</Message><StorageClass>GLACIER</StorageClass><AccessTier>ARCHIVE_ACCESS</AccessTier>'
+      xml = case label
+            when "envelope-wrapped-200" then "<ErrorResponse><Error>#{fields}</Error></ErrorResponse>"
+            when "envelope-default-ns" then '<ErrorResponse xmlns="urn:orchard"><Error>'+fields+'</Error></ErrorResponse>'
+            when "envelope-empty-message" then "<ErrorResponse><Error><Code>InvalidObjectState</Code><Message/></Error></ErrorResponse>"
+            when "envelope-prefixed" then '<p:ErrorResponse xmlns:p="urn:orchard"><p:Error><p:Code>InvalidObjectState</p:Code><p:Message>restore first</p:Message><p:StorageClass>GLACIER</p:StorageClass></p:Error></p:ErrorResponse>'
+            end
+      return [label.end_with?("-200") ? 200 : 403, {"Content-Type"=>"application/xml"}, xml]
+    when "typed-batch"
+      return [200, {}, "<DeleteResult><Deleted><Key>leaf</Key></Deleted></DeleteResult>"]
     when /\Aintegrity-(stable|changed|conditional|short|wrongend|badstart|ignored|interrupted|three|total|unmatched|missing|own|chunked|chunkshort|chunklong)-/
       kind = Regexp.last_match(1)
       data = "ABCDEFGH"

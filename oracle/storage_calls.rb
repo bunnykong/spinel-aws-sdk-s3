@@ -23,7 +23,9 @@ Dir.mktmpdir("s3pkg-storage-") do |dir|
       out, err, ok = Open3.capture3(env.merge("S3_CASE_BUCKET" => bucket), *cmd)
       abort "MinIO call site failed: #{err.lines.first(4).join}" unless ok.success?
       rows = out.lines.map { |line| JSON.parse(line) }
-      abort "incomplete MinIO storage cases" unless rows.size == 12
+      abort "incomplete MinIO storage cases" unless rows.size == 13
+      stored = rows.find { |row| row.first == "stored-default-checksum" }
+      raise "default checksum was not stored and validated" unless stored && stored[1] == "ok" && stored[2][0, 3] == [{"hue"=>"green"}, true, "CRC32"]
       # MinIO adds its own error code. The static fallback must preserve its
       # code and HTTP status. All other rows compare without substitutions.
       expected = ["roundtrip/3", "error", "Aws::S3::Errors::XMinioInvalidObjectName", "XMinioInvalidObjectName", 400]
@@ -34,6 +36,6 @@ Dir.mktmpdir("s3pkg-storage-") do |dir|
       reference ||= rows
       Conformance.check("storage", [reference, []], [rows, []], cmd.first)
     end
-    puts "Storage call sites PASS (12 gem/CRuby/native answers, including the provider-error fallback)"
+    puts "Storage call sites PASS (13 gem/CRuby/native answers, including the provider-error fallback)"
   end
 end

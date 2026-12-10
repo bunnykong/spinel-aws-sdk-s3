@@ -17,12 +17,14 @@ module Contracts
       [label, ["error", "Seahorse::Client::NetworkingError"], "ABCD"]
     when "integrity-interrupted-file" then [label, ["ok", 206, '"v1"'], "ABCDEFGH"]
     when /\Aupload-suffix(?:_default)?-/ then [label, ["error", "ArgumentError", nil], 2, "mple"]
-    when "upload-noreply-file"
-      runtime == "native" ? [label, row[1], 0, "sample"] : row
-    when "precondition-cursor" then [label, "ok", [6, ""]]
+    when "body-to-other-origin", "body-to-other-port", "body-to-other-scheme", "batch-body-redirect"
+      [label, ["error", "ArgumentError"], [["first.invalid", true, true]]]
     when "redirect-body-same" then [label, "ok", '"redirected"']
     when "response-pager" then [label, "error", "NoMethodError"]
-    when "struct-json" then [label, "ok", true]
+    when /\Avalidator-/ then [label, ["error", "Seahorse::Client::NetworkingError"], "ABCD"]
+    when "count-block", "count-block-no-page-fetch" then runtime == "native" ? [label, "error", "NoMethodError"] : row
+    when "checksum-checked-name" then [label, "ok", "CRC32C"]
+    when "checksum-checked-crc64" then [label, "ok", "CRC64NVME"]
     when /\Alimits-digest-(crc32c|crc64)-bad/ then [label, "error", "Aws::Errors::ChecksumError"]
     when "unknown-provider-code" then [label, "ok", ["Aws::S3::Errors::ServiceError", "OrchardBusy", 409]]
     when /\Apresign-limit-/ then [label, "error", "ArgumentError"]
@@ -51,10 +53,24 @@ module Contracts
           header = call.fetch("headers")
           pos = label.include?("-three-") && i > 0 ? 6 : 4
           check.call(header["range"] == "bytes=#{pos}-", "wrong range on #{label}")
-          match = caller_value || (runtime == "gem" ? nil : '"v1"')
+          match = runtime == "gem" ? caller_value : '"v1"'
           check.call(header["if-match"] == match, "wrong validator on #{label}")
         end
       end
+    when "transfer_outcomes"
+      groups.each do |label, calls|
+        if label.start_with?("validator-") && runtime != "gem"
+          tagged = label.include?("-with-etag-")
+          check.call(calls.size == (tagged ? 2 : 1), "attempts for #{label}")
+          check.call(calls.last["headers"]["if-match"] == '"old"', "unbound retry for #{label}") if tagged
+        elsif label.start_with?("sink-descriptor")
+          check.call(calls.size == 1, "retried #{label}")
+        end
+      end
+    when "response_members"
+      pages = groups.fetch("page-surface")
+      check.call(pages.size == 2 && pages.none? { |call| call["route"].include?("continuation-token") },
+                 "implicit pagination while counting response fields")
     when "io_target"
       check.call(requests.size == 1, "retried a descriptor without truncate")
     when "shapes"
@@ -64,7 +80,7 @@ module Contracts
     when "expect_continue"
       row = requests.fetch(0)
       check.call(requests.size == 1 && row["advertised"] == 6, "precondition request")
-      check.call([row["expect"], row["bytes"]] == (runtime == "gem" ? ["100-continue", 0] : [nil, 6]), "Expect and body")
+      check.call([row["expect"], row["bytes"]] == ["100-continue", 0], "Expect and body")
     when "upload_cursor"
       if runtime != "gem"
         check.call(groups.keys.none? { |k| k.match?(/\Aupload-suffix(?:_default)?-/) }, "sent a refused offset")
@@ -78,6 +94,16 @@ module Contracts
       check.call(upload && upload["bytes"] == (runtime == "gem" ? 0 : 6), "redirected PUT payload")
       check.call(groups.fetch("target-can-rewind").size == 1, "retried a non-truncatable target")
     when "checksums"
+      %w[upload-default-0 upload-default-1 upload-default-part limits-batch limits-tags].each do |label|
+        call = groups.fetch(label).first
+        bytes = call["xml"] || "123456789"
+        fields = call.fetch("headers")
+        check.call(fields["x-amz-sdk-checksum-algorithm"] == "CRC32" &&
+                   fields["x-amz-checksum-crc32"] == Base64.strict_encode64([Zlib.crc32(bytes)].pack("N")),
+                   "stored or request checksum for #{label}")
+      end
+      part = groups.fetch("upload-required-part").first.fetch("headers")
+      check.call(part.keys.none? { |key| key.include?("checksum") }, "unexpected optional checksum on UploadPart")
       fields = groups.fetch("upload-limit-sha256").first["headers"]
       check.call(fields["x-amz-sdk-checksum-algorithm"] == "SHA256" &&
                  fields["x-amz-checksum-sha256"] == Base64.strict_encode64(Digest::SHA256.digest("123456789")), "lowercase checksum")
@@ -86,8 +112,8 @@ module Contracts
     end
   end
 
-  def self.capture(suite, command, runtime)
-    env = Conformance.environment
+  def self.capture(suite, command, runtime, extra_env = {})
+    env = Conformance.environment.merge(extra_env)
     Dir.mktmpdir("s3pkg-contract-") do |dir|
       env["S3_CASE_DIR"] = dir
       unless suite == "redirects"
@@ -122,6 +148,15 @@ module Contracts
             i = (0...[wanted.size, actual.size].max).find { |n| wanted[n] != actual[n] }
             raise "#{suite} #{mode} row #{i}: expected #{wanted[i].inspect}, received #{actual[i].inspect}"
           end
+        end
+        if oracle && ENV["S3_CRT_RUBYLIB"] && %w[checksums response_members].include?(suite)
+          load_path = [ENV["S3_CRT_RUBYLIB"], ENV["RUBYLIB"]].compact.join(File::PATH_SEPARATOR)
+          rows = capture(suite, commands.fetch("gem"), "gem", {"RUBYLIB" => load_path})
+          crc = rows.select { |row| row.first.match?(/\Achecksum-checked-|\Alimits-digest-(?:crc32c|crc64)-(?:good|bad)\z/) }
+          expected_crc = answers.select { |row| crc.any? { |observed| observed.first == row.first } }
+          raise "#{suite}: optional CRT checksum answers differ" unless crc.size == (suite == "checksums" ? 4 : 2) &&
+            crc == expected_crc.map { |row| expected(row, "native") }
+          puts "#{suite} with SDK CRT PASS (#{crc.size} checksum answers)"
         end
         puts "#{suite} PASS (#{answers.size} contract answers per client)"
       end

@@ -32,3 +32,18 @@ end
     [client.config.region, client.config.use_fips_endpoint, uri.host, URI.decode_www_form(uri.query).to_h.fetch("X-Amz-Credential")]
   end
 end
+
+%w[aws-global us-east-1 us-west-2].each do |region|
+  [{}, {endpoint: nil}].each_with_index do |endpoint, explicit|
+    [{}, {s3_us_east_1_regional_endpoint: "regional"}, {use_fips_endpoint: true},
+     {use_dualstack_endpoint: true}, {use_accelerate_endpoint: true}].each_with_index do |settings, index|
+      client = Aws::S3::Client.new(options.merge(region: region).merge(endpoint).merge(settings))
+      observe("endpoint-config/#{region}/#{explicit}/#{index}") { [client.config.region, client.config.endpoint.host] }
+      observe("endpoint-option/#{region}/#{explicit}/#{index}") do
+        url = Aws::S3::Presigner.new(client: client).presigned_url(:get_object, bucket: "orchard", key: "note", secure: false)
+        uri = URI.parse(url)
+        [client.config.endpoint.host, uri.scheme, uri.host, uri.path]
+      end
+    end
+  end
+end

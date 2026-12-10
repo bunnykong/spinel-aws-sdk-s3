@@ -6,6 +6,7 @@ module SigningCases
   REGION = "eu-west-2"
   ENDPOINT = "http://localhost:9123"
   CLOCK = Time.utc(2020, 6, 4, 11, 12, 13)
+  REDIRECT_QUERY = "flag&value=a+b&other=a%2Bb&dup=k=z&dup=k=a&escape=%2f&repeat=b&repeat=a"
 
   def self.credentials = Aws::Credentials.new("fixture-id", "fixture-secret", "session/+=token")
 

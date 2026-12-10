@@ -17,6 +17,17 @@ module Aws
   end
 
   module Structure
+    def self.member_index(keys, name)
+      if name.is_a?(Integer)
+        raise IndexError, "offset #{name} outside of struct" unless name.between?(-keys.length, keys.length - 1)
+        return keys[name]
+      end
+      raise TypeError, "expected a member name or index" unless name.is_a?(String) || name.is_a?(Symbol)
+      key = name.to_sym
+      raise NameError, "no member '#{key}' in struct" unless keys.include?(key)
+      key
+    end
+
     def key?(name)
       !self[name].nil?
     end
@@ -32,7 +43,22 @@ module Aws
     end
     alias to_hash to_h
 
-    def to_json(*args) = to_h.to_json(*args)
+    def to_json(*args)
+      Aws::Structure.display(self).inspect.to_json(*args)
+    end
+
+    def self.display(value)
+      case value
+      when Struct
+        redacted = Aws::S3::Shapes::SENSITIVE.fetch(value.class.name.split("::").last, [])
+        fields = {}
+        value.each_pair { |key, entry| fields[key] = redacted.include?(key) ? "[FILTERED]" : display(entry) }
+        fields
+      when Array then value.map { |entry| display(entry) }
+      when Hash then value.transform_values { |entry| display(entry) }
+      else value
+      end
+    end
 
     def self.unwrap(value)
       case value
@@ -138,7 +164,6 @@ end
 module Seahorse
   module Client
     class Response
-      include Enumerable
       attr_reader :data, :context
 
       def initialize(data, context, model)
@@ -147,13 +172,32 @@ module Seahorse
         @model = model
       end
 
-      def [](name) = @data[name]
+      def [](name) = @data[Aws::Structure.member_index(members, name)]
+      def []=(name, value)
+        @data[Aws::Structure.member_index(members, name)] = value
+      end
+
+      def dup = Response.build(@data.dup, @context, @model)
+
+      def clone(freeze: nil)
+        copied_data = @data.dup
+        copied_data.freeze if freeze || (freeze.nil? && @data.frozen?)
+        response = Response.build(copied_data, @context, @model)
+        response.freeze if freeze || (freeze.nil? && frozen?)
+        response
+      end
       def values_at(*indexes) = @data.values_at(*indexes)
       def to_h = @data.to_h
-      def to_json(*args) = @data.to_json(*args)
+      def to_json(*args)
+        to_h.to_json(*args)
+      end
       alias to_hash to_h
-      def count(*args, &block) = @data.count(*args, &block)
-      def key?(name) = @data.key?(name)
+      def count(*args, &ignored)
+        raise ArgumentError, "count expects no arguments" unless args.empty?
+        members.length
+      end
+      def size = members.length
+      def key?(name) = !self[name].nil?
       def members = @data.members
       def empty? = @data.empty?
       def error = nil
@@ -165,21 +209,37 @@ module Seahorse
       def successful? = @context.http_response.status_code.between?(200, 299)
 
       def next_page?
-        return !!@data[@model.more] if @model.more
-        tokens = next_tokens
-        !tokens.empty? && tokens.any? { |key, value| @context.params[key] != value }
+        return @has_next unless @has_next.nil?
+        @has_next = if @model.more
+                      !!@data[@model.more]
+                    else
+                      next_tokens.any? { |key, value| @context.params[key] != value }
+                    end
       end
 
       def last_page? = !next_page?
 
       def next_page(params = {})
         raise Aws::PageableResponse::LastPageError.new(self) if last_page?
-        original = @context.params.reject { |k, _| @model.tokens.value?(k) }
+        original = @context.params.to_h.reject { |k, _| @model.tokens.value?(k) }
         @context.client.call(@context.operation_name, original.merge(next_tokens).merge(params))
       end
 
-      def each
-        return enum_for(:each) unless block_given?
+      def each(&block)
+        return enum_for(:each_page) unless block
+        # A native Enumerable shortcut can bypass the response method and start
+        # fetching pages. Refuse that implicit walk before yielding (gap 9).
+        if RUBY_ENGINE == "spinel"
+          source = block.source_location
+          if source && source[0].end_with?("/builtins/enumerable.rb")
+            raise NoMethodError, "implicit page enumeration is unsupported; use members.size or each_page"
+          end
+        end
+        each_page(&block)
+      end
+
+      def each_page
+        return enum_for(:each_page) unless block_given?
         page = self
         loop do
           yield page
@@ -187,7 +247,6 @@ module Seahorse
           page = page.next_page
         end
       end
-      alias each_page each
 
       private
 

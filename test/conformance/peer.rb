@@ -153,15 +153,15 @@ class ConformancePeer
     when /\Aredirect-(true|false|default)/
       return [307, {"Location" => @endpoint + "/arrived/bucket/key"}, ""]
     when "ignored-resume"
-      return [200, {"Content-Length" => "8"}, "half"] if count == 1
-      return [200, {}, "halfDONE"]
+      return [200, {"Content-Length" => "8", "ETag" => '"stable"'}, "half"] if count == 1
+      return [200, {"ETag" => '"stable"'}, "halfDONE"]
     when /\Ashort-range-/
       return [206, {"Content-Length" => "8", "Content-Range" => "bytes 0-7/8"}, "half"]
     when /\Ashort-/
       return [200, {"Content-Length" => "8"}, "half"]
     when /\Aresume-/
-      return [200, {"Content-Length" => "8"}, "half"] if count == 1
-      return [206, {"Content-Range" => "bytes 4-7/8"}, "DONE"] if headers["range"] == "bytes=4-"
+      return [200, {"Content-Length" => "8", "ETag" => '"stable"'}, "half"] if count == 1
+      return [206, {"Content-Range" => "bytes 4-7/8", "ETag" => '"stable"'}, "DONE"] if headers["range"] == "bytes=4-"
       return [200, {}, "halfDONE"]
     when /\Adenied-/
       return failure("NoSuchKey", 404)

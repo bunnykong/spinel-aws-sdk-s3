@@ -25,39 +25,54 @@ module Aws
       attr_reader :signer, :config
 
       def initialize(options = {})
-        allowed = %i[region credentials access_key_id secret_access_key session_token endpoint force_path_style
+        allowed = %i[region credentials access_key_id secret_access_key session_token account_id endpoint force_path_style
                      max_attempts retry_limit retry_mode http_open_timeout http_read_timeout follow_redirects ssl_ca_bundle
                      use_accelerate_endpoint use_dualstack_endpoint use_fips_endpoint request_checksum_calculation response_checksum_validation
                      s3_us_east_1_regional_endpoint profile ignore_configured_endpoint_urls correct_clock_skew]
-        options.each_key { |k| raise ArgumentError, "unsupported client option #{k.inspect}" unless allowed.include?(k) }
+        options.each_key do |key|
+          next if allowed.include?(key)
+          if Shapes::PROFILE_KEYS.include?(key.to_s)
+            raise Aws::Errors::UnsupportedConfigurationError, "unsupported AWS configuration: #{key}"
+          end
+          raise ArgumentError, "unsupported client option #{key.inspect}"
+        end
         profile = Profile.new(options)
         region = profile.region
         raise Aws::Errors::MissingRegionError, "missing region" if region.to_s.empty?
         creds = profile.credentials
         endpoint = profile.endpoint
-        @custom_endpoint = !endpoint.nil?
-        alias_region = !options.key?(:endpoint) && (region.start_with?("fips-") || region.end_with?("-fips"))
+        explicit_endpoint = options.key?(:endpoint)
+        @custom_endpoint = explicit_endpoint || !endpoint.nil?
+        alias_region = !explicit_endpoint && (region.start_with?("fips-") || region.end_with?("-fips"))
         config_region = alias_region ? region.sub(/\Afips-/, "").sub(/-fips\z/, "") : region
         signing_region = config_region == "aws-global" ? "us-east-1" : config_region
         @signer = Signer.new(signing_region, creds)
         fips = profile.flag(:use_fips_endpoint, "AWS_USE_FIPS_ENDPOINT") || alias_region
+        dual = profile.flag(:use_dualstack_endpoint, "AWS_USE_DUALSTACK_ENDPOINT")
         east = profile.setting(:s3_us_east_1_regional_endpoint, "AWS_S3_US_EAST_1_REGIONAL_ENDPOINT", "legacy")
+        east = east.downcase unless options.key?(:s3_us_east_1_regional_endpoint)
         unless options.key?(:s3_us_east_1_regional_endpoint) || %w[legacy regional].include?(east)
           raise ArgumentError, "s3_us_east_1_regional_endpoint must be legacy or regional"
         end
-        uri = URI.parse(@custom_endpoint ? endpoint.to_s : "https://" + regional_host(signing_region, fips, false, east))
+        if endpoint.nil?
+          region_for_host = explicit_endpoint ? config_region : signing_region
+          east_for_host = explicit_endpoint ? "regional" : east
+          east_for_host = "legacy" if config_region == "aws-global"
+          endpoint = "https://" + regional_host(region_for_host, fips, explicit_endpoint && dual, east_for_host)
+        end
+        uri = URI.parse(endpoint.to_s)
         unless %w[http https].include?(uri.scheme) && uri.host && !uri.userinfo && !uri.query && !uri.fragment
           raise ArgumentError, "endpoint must be an absolute HTTP(S) URL"
         end
         @config = Config.new(config_region, creds, uri, options.fetch(:force_path_style, false),
-                             options.fetch(:retry_mode) { environment_retry_mode },
-                             options.fetch(:max_attempts) { environment_attempts },
+                             profile.retry_mode,
+                             profile.max_attempts,
                              options.fetch(:retry_limit, 3), options.fetch(:http_open_timeout, 15),
                              options.fetch(:http_read_timeout, 60), options.fetch(:follow_redirects, true),
-                             options[:ssl_ca_bundle] || ENV["AWS_CA_BUNDLE"], options[:use_accelerate_endpoint] || false,
-                             profile.flag(:use_dualstack_endpoint, "AWS_USE_DUALSTACK_ENDPOINT"), fips,
-                             checksum_setting(options, :request_checksum_calculation, "when_required"),
-                             checksum_setting(options, :response_checksum_validation, "when_supported"),
+                             profile.setting(:ssl_ca_bundle, "AWS_CA_BUNDLE", nil, "ca_bundle"), options[:use_accelerate_endpoint] || false,
+                             dual, fips,
+                             profile.checksum_policy(:request_checksum_calculation),
+                             profile.checksum_policy(:response_checksum_validation),
                              east, profile.flag(:correct_clock_skew, "AWS_CORRECT_CLOCK_SKEW", true))
         @transport = Transport.new(@signer, @config)
       end
@@ -110,6 +125,13 @@ module Aws
       end
 
       def call(operation, input, &block)
+        data, context = execute(operation, input, &block)
+        Seahorse::Client::Response.build(data, context, Shapes::OPERATIONS.fetch(operation))
+      end
+
+      private
+
+      def execute(operation, input, &block)
         if operation == :get_object && input.is_a?(Hash) && input.key?(:response_target)
           target = input[:response_target]
           input = input.reject { |k, _| k == :response_target }
@@ -117,32 +139,10 @@ module Aws
         request = Request.new(operation, input, false, @config)
         params = request.params
         address = request_address(request)
-        context = Context.new(nil, params, operation, self, 0)
+        context = Context.new(nil, input.is_a?(Struct) ? input : params, operation, self, 0)
         wire = @transport.request(request, address, context, target, &block)
         data = Results.decode(request.model, wire, params)
-        Seahorse::Client::Response.build(data, context, request.model)
-      end
-
-      private
-
-      def checksum_setting(options, name, default)
-        return options[name] if options.key?(name)
-        value = (ENV["AWS_" + name.to_s.upcase] || default).downcase
-        raise ArgumentError, "unsupported #{name} #{value.inspect}" unless %w[when_supported when_required].include?(value)
-        value
-      end
-
-      def environment_retry_mode
-        mode = ENV["AWS_RETRY_MODE"] || (ENV["AWS_NEW_RETRIES_2026"].to_s.downcase == "true" ? "standard" : "legacy")
-        raise ArgumentError, "unsupported AWS_RETRY_MODE #{mode.inspect}" unless %w[legacy standard adaptive].include?(mode)
-        mode
-      end
-
-      def environment_attempts
-        return 3 unless ENV["AWS_MAX_ATTEMPTS"]
-        value = ENV["AWS_MAX_ATTEMPTS"].to_i
-        raise ArgumentError, "AWS_MAX_ATTEMPTS must be positive" unless value > 0
-        value
+        [data, context]
       end
 
       def virtual_bucket?(bucket, uri)
@@ -154,7 +154,7 @@ module Aws
 
       def regional_host(region, fips, dual = false, east = "legacy")
         unless fips || dual
-          return "s3.amazonaws.com" if region == "us-east-1" && east == "legacy"
+          return "s3.amazonaws.com" if region == "aws-global" || (region == "us-east-1" && east == "legacy")
           return Shapes::LEGACY_FIPS_HOSTS[region] if Shapes::LEGACY_FIPS_HOSTS.key?(region)
         end
         suffix = case region

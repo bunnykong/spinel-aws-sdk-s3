@@ -1,6 +1,7 @@
 require_relative "common"
 require "net/http"
 require "base64"
+require "zlib"
 
 bucket = ENV.fetch("S3_CASE_BUCKET")
 url = ENV.fetch("S3_ENDPOINT")
@@ -8,6 +9,23 @@ raise "loopback HTTPS required" unless URI.parse(url).scheme == "https" && URI.p
 client = Aws::S3::Client.new(region: "us-east-1", endpoint: url, force_path_style: true,
                              credentials: Aws::Credentials.new(ENV.fetch("AWS_ACCESS_KEY_ID"), ENV.fetch("AWS_SECRET_ACCESS_KEY")),
                              ssl_ca_bundle: ENV.fetch("AWS_CA_BUNDLE"), retry_mode: "standard", max_attempts: 1)
+# Probe storage separately from request encoding. Read the exact version just written.
+saved = ENV.delete("AWS_REQUEST_CHECKSUM_CALCULATION")
+begin
+  default_client = Aws::S3::Client.new(region: "us-east-1", endpoint: url, force_path_style: true,
+                                       ssl_ca_bundle: ENV.fetch("AWS_CA_BUNDLE"), retry_mode: "standard", max_attempts: 1)
+  observe("stored-default-checksum") do
+    contents = "orchard\0fruit".b
+    write = default_client.put_object(bucket: bucket, key: "checksum/default", body: contents, metadata: {"hue"=>"green"})
+    head = client.head_object(bucket: bucket, key: "checksum/default", version_id: write.version_id, checksum_mode: "ENABLED")
+    get = client.get_object(bucket: bucket, key: "checksum/default", version_id: write.version_id, checksum_mode: "ENABLED")
+    expected = Base64.strict_encode64([Zlib.crc32(contents)].pack("N"))
+    raise "missing stored CRC32" unless [head.checksum_crc32, get.checksum_crc32] == [expected, expected]
+    [head.metadata, get.body.read == contents, get.checksum_validated, expected]
+  end
+ensure
+  ENV["AWS_REQUEST_CHECKSUM_CALCULATION"] = saved if saved
+end
 keys = ["notes/tide + sun", "enc/a + % ~ = é/Ω", "/leading", "double//slash", "trailing/",
         "literal/%2F", "xml/key<&>", "emoji/🌊"]
 keys.each_with_index do |key, i|

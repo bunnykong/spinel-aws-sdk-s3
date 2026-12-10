@@ -44,6 +44,12 @@ module Aws
     end
   end
 
+  class EmptyStructure
+    def members = []
+    def to_h = {}
+    def [](name) = raise(NameError, "no member '#{name}' in struct")
+  end
+
   module Sigv4
     module Errors
       class MissingCredentialsError < ArgumentError; end
@@ -69,11 +75,22 @@ module Aws
         def initialize(context, message, code: nil)
           super(context, message, code: code)
           node = Errors.error_node(context&.http_response&.root)
-          @data = Results.structure(:InvalidObjectState, node, false) || Types::InvalidObjectState.new
+          @data = if context&.operation_name == :get_object
+                    Results.structure(:InvalidObjectState, node, false) || Types::InvalidObjectState.new
+                  else
+                    Aws::EmptyStructure.new
+                  end
         end
 
-        def storage_class = @data.storage_class
-        def access_tier = @data.access_tier
+        def storage_class = field(:storage_class)
+        def access_tier = field(:access_tier)
+
+        private
+
+        def field(name)
+          raise NameError, "no member '#{name}' in struct" if @data.is_a?(Aws::EmptyStructure)
+          @data[name]
+        end
       end
 
       def self.error_node(root)

@@ -12,10 +12,11 @@ module Conformance
   ROOT = File.expand_path("..", __dir__)
   CASES = File.join(ROOT, "test/conformance")
   SUITES = %w[inputs readers sparse wire errors catalog values validation presign presign_inputs config
-              streaming native_io retries checksums extended edges endpoints limits].freeze
+              streaming native_io retries checksums extended edges endpoints limits
+              member_setters_1 member_setters_2 member_setters_3 member_setters_4].freeze
 
   def self.environment
-    clear = ENV.keys.select { |k| k.start_with?("AWS_") || k.downcase.end_with?("_proxy") }.to_h { |k| [k, nil] }
+    clear = ENV.keys.select { |k| k.start_with?("AWS_", "AMAZON_") || k.downcase.end_with?("_proxy") }.to_h { |k| [k, nil] }
     clear.merge("AWS_REGION" => "eu-west-2", "AWS_ACCESS_KEY_ID" => "fixture", "AWS_SECRET_ACCESS_KEY" => "local-test-only",
                 "AWS_SESSION_TOKEN" => "token/+= space", "AWS_EC2_METADATA_DISABLED" => "true",
                 "AWS_CONFIG_FILE" => File::NULL, "AWS_SHARED_CREDENTIALS_FILE" => File::NULL, "NO_PROXY" => "*",
@@ -44,6 +45,10 @@ module Conformance
         raise "#{suite} call site failed: #{err.lines.first(4).join}" unless ok.success?
         rows = out.each_line.map { |line| JSON.parse(line) }
         raise "#{suite} missing or duplicate observations" if rows.empty? || rows.map(&:first).uniq.size != rows.size
+        if suite.start_with?("member_setters_")
+          bad = rows.find { |row| row[1] != "ok" || row[2].last != true }
+          raise "modeled setter or reflection failed: #{bad.inspect}" if bad
+        end
         [rows, (peer ? peer.requests : []).map { |r| wire(r) }]
       ensure
         peer&.close
@@ -72,11 +77,7 @@ module Conformance
       unless row.fetch("label").end_with?("--checksum_algorithm")
         if fields["x-amz-sdk-checksum-algorithm"] == "CRC32"
           expected = Base64.strict_encode64([Zlib.crc32(xml)].pack("N"))
-          raise "invalid default XML CRC32" unless fields.delete("x-amz-checksum-crc32") == expected
-          fields.delete("x-amz-sdk-checksum-algorithm")
-        end
-        if fields.key?("content-md5") && !row.fetch("label").end_with?("--content_md5")
-          raise "invalid default XML MD5" unless fields.delete("content-md5") == Base64.strict_encode64(Digest::MD5.digest(xml))
+          raise "invalid default XML CRC32" unless fields["x-amz-checksum-crc32"] == expected
         end
       end
     end

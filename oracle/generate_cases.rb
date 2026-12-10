@@ -164,8 +164,23 @@ def reader(lines, path, expression, shape)
   end
 end
 
+def setter_example(lines, operation, call, members)
+  lines << "\ndef check_#{operation}"
+  lines << "  result = #{call}"
+  members.each do |key|
+    lines << "  previous_#{key} = result.#{key}"
+    lines << "  result.#{key} = nil"
+    lines << "  raise '#{key} assignment' unless result.data[:#{key}].nil?"
+    lines << "  result.data.#{key} = previous_#{key}"
+    lines << "  raise '#{key} data assignment' unless result.#{key} == previous_#{key}"
+  end
+  lines << "  [#{members.size}, result.respond_to?(:size)]\nend"
+  lines << "observe(#{operation.to_s.inspect}) { check_#{operation} }"
+end
+
 def generate
   common = 'require_relative "common"'
+  setter_groups = Array.new(4) { [common] }
   readers = [common, <<~CODE]
     def typed(v)
       case v
@@ -217,7 +232,7 @@ def generate
     cases = [
   CODE
   fixtures = {}
-  OPS.each do |op|
+  OPS.each_with_index do |op, index|
     model = API.operation(op)
     base = {}
     model.input.shape.members.each do |k,r|
@@ -225,9 +240,11 @@ def generate
     end
     sparse << "observe(#{op.to_s.inspect}) { sparse_values(peer_client(#{("sparse-" + op.to_s).inspect}).#{op}(#{literal(base)})) }"
     origin = "peer_client(\"surface-#{op}\")"
+    setter_example(setter_groups[index % 4], op, "#{origin}.#{op}(#{literal(base)})", model.output.shape.member_names)
     readers << "\nc = #{origin}\nr = c.#{op}(#{literal(base)})"
     readers << "observe(\"#{op}/response\") { r.class.name }"
     readers << "observe(\"#{op}/data\") { r.data.class.name }"
+    readers << "observe(\"#{op}/size\") { [r.respond_to?(:size), r.size, r.members.size] }"
     model.output.shape.members.each { |name, r| reader(readers, "#{op}.#{name}", "r.#{name}", r.shape) }
     inputs << "\nbase = #{literal(base)}"
     model.input.shape.members.each do |name, ref|
@@ -252,9 +269,10 @@ def generate
       end
     end
   CODE
+  setters = setter_groups.each_with_index.to_h { |lines, i| ["member_setters_#{i + 1}.rb", lines.join("\n") + "\n"] }
   {"sparse.rb" => sparse.join("\n") + "\n", "presign_inputs.rb" => presigns.join("\n") + "\n", "readers.rb" => readers.join("\n") + "\n", "inputs.rb" => inputs.join("\n") + "\n",
    "catalog.rb" => codes.join("\n") + "\n",
-   "responses.json" => JSON.pretty_generate(fixtures) + "\n"}.each do |filename, content|
+   "responses.json" => JSON.pretty_generate(fixtures) + "\n"}.merge(setters).each do |filename, content|
     content = content.rstrip + "\n"
     path = File.join(DEST, filename)
     next if File.exist?(path) && File.binread(path) == content.b

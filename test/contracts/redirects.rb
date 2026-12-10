@@ -75,3 +75,28 @@ end
     puts JSON.generate(["#{kind}-#{follow}", answer, RedirectFixture.trace])
   end
 end
+
+# The in-memory adapter records both authorities without opening a socket.
+client = Aws::S3::Client.new(region: "eu-west-2", endpoint: "https://first.invalid", force_path_style: true,
+                             retry_mode: "standard", max_attempts: 1,
+                             access_key_id: "fixture", secret_access_key: "fixture-only", session_token: "fixture-only")
+[
+  ["body-to-other-origin", "https://second.invalid/object"],
+  ["body-to-other-port", "https://first.invalid:4433/object"],
+  ["body-to-other-scheme", "http://first.invalid/object"],
+  ["batch-body-redirect", "https://first.invalid/batch"]
+].each do |label, location|
+  RedirectFixture.location = location
+  RedirectFixture.trace = []
+  result = begin
+    if label == "batch-body-redirect"
+      client.delete_objects(bucket: "bucket", delete: {objects: [{key: "one"}]})
+    else
+      client.put_object(bucket: "bucket", key: "object", body: "body")
+    end
+    ["ok"]
+  rescue StandardError => error
+    ["error", error.class.name]
+  end
+  puts JSON.generate([label, result, RedirectFixture.trace])
+end

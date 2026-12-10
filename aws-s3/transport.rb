@@ -17,48 +17,30 @@ module Aws
       CHUNK = 64 * 1024
 
       def initialize(body, calculate_checksum)
-        @text = ""
-        @file = nil
         @owned = nil
         @reopened = nil
         if (body.is_a?(File) || body.is_a?(Tempfile)) && body.closed?
           @reopened = File.open(body.path, "rb")
           body = @reopened
         end
-        regular = body.is_a?(File) && body.stat.file?
-        rewindable = regular || body.is_a?(StringIO) || body.is_a?(Tempfile)
-        if rewindable && !body.pos.zero? && !calculate_checksum
-          raise ArgumentError, "rewind a positioned upload body or request an automatic checksum"
-        end
         if body.is_a?(String)
-          @text = body
-          @size = body.bytesize
-          @sha256 = OpenSSL::Digest::SHA256.hexdigest(body)
-        elsif regular
-          @file = body
-          @size = body.size
-          digest = OpenSSL::Digest.new("SHA256")
-          offset = 0
-          # temporary: Spinel gap 5 (SPINEL-GAPS.md)
-          while offset < @size
-            chunk = body.pread([CHUNK, @size - offset].min, offset)
-            digest.update(chunk)
-            offset += chunk.bytesize
+          @io = StringIO.new(body)
+        elsif (body.is_a?(File) && body.stat.file?) || body.is_a?(StringIO) || body.is_a?(Tempfile)
+          if !body.pos.zero? && !calculate_checksum
+            raise ArgumentError, "rewind a positioned upload body or request an automatic checksum"
           end
-          @sha256 = digest.hexdigest
+          @io = body
         else
-          body.rewind if rewindable
           @owned = Tempfile.create("s3-upload", binmode: true)
-          @file = @owned
-          digest = OpenSSL::Digest.new("SHA256")
-          @size = 0
-          while (chunk = body.read(CHUNK)) && !chunk.empty?
-            digest.update(chunk)
-            @owned.write(chunk)
-            @size += chunk.bytesize
+          while (part = body.read(CHUNK)) && !part.empty?
+            @owned.write(part)
           end
-          @sha256 = digest.hexdigest
+          @io = @owned
         end
+        @size = @io.size
+        digest = OpenSSL::Digest.new("SHA256")
+        each_chunk { |chunk| digest.update(chunk) }
+        @sha256 = digest.hexdigest
       rescue StandardError
         close
         raise
@@ -73,33 +55,35 @@ module Aws
         end
         return Base64.strict_encode64([@sha256].pack("H*")) if algorithm == "SHA256"
         digest = Checksum.new(algorithm)
-        if @file
-          @file.rewind
-          while (part = @file.read(CHUNK)) && !part.empty?
-            digest.update(part)
-          end
-        else
-          digest.update(@text)
-        end
+        each_chunk { |chunk| digest.update(chunk) }
         digest.encoded
       end
 
-      def sent
-        # temporary: Spinel gap 6 (SPINEL-GAPS.md)
-        return unless @file
-        return if @owned
-        @file.seek(@size, IO::SEEK_SET)
-        nil
+      def each_chunk
+        @io.rewind
+        while (part = @io.read(CHUNK)) && !part.empty?
+          yield part
+        end
+      ensure
+        @io.rewind
       end
 
-      def attach(req)
+      def attach(req, expect_continue)
         req["content-length"] = @size.to_s
-        if @file
-          @file.rewind
-          req.body_stream = @file
-        else
-          req.body = @text
-        end
+        @io.rewind
+        @offset = 0
+        req["expect"] = "100-continue" if expect_continue && @size > 0
+        req.body_stream = self
+      end
+
+      # Track bytes consumed even when the peer returns no response headers.
+      # temporary: Spinel gaps 6 and 7 (SPINEL-GAPS.md)
+      def readpartial(length, buffer = nil)
+        part = @io.read(length)
+        raise EOFError if !part || part.empty?
+        @offset += part.bytesize
+        @io.seek(@offset, IO::SEEK_SET) if @io.is_a?(File)
+        buffer ? buffer.replace(part) : part
       end
 
       def close
@@ -111,31 +95,52 @@ module Aws
       end
     end
 
+    # CRuby handles Expect in Net::HTTP itself. Spinel exposes the body-stream
+    # writer separately and skips informational replies in its response reader.
+    class UploadConnection < Net::HTTP
+      attr_accessor :wait_for_upload
+
+      private
+
+      def write_body_stream(io, chunked, length)
+        if @wait_for_upload && length > 0 && IO.select([@socket], nil, nil, 1)
+          @wire_socket = @socket
+          loop do
+            status = wire_gets
+            raise EOFError, "end of file reached" unless status
+            code = status[%r{\AHTTP/\S+ (\d{3})(?:\s|$)}, 1].to_i
+            unless code.between?(100, 199) && code != 101
+              @wire_buffer = status + @wire_buffer
+              return
+            end
+            while (line = wire_gets) && !line.strip.empty?
+            end
+            break if code == 100 || (@wire_buffer.empty? && !IO.select([@socket], nil, nil, 1))
+          end
+        end
+        super
+      end
+    end
+
     class Transport
       def initialize(signer, config)
         @signer = signer
         @config = config
         @policy = RetryPolicy.new(config)
         @store = nil
-        if config.ssl_ca_bundle
-          # temporary: Spinel gap 3 (SPINEL-GAPS.md)
-          @store = OpenSSL::X509::Store.new
-          certs = File.read(config.ssl_ca_bundle).scan(/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/m)
-          raise ArgumentError, "CA bundle contains no certificates" if certs.empty?
-          certs.each { |pem| @store.add_cert(OpenSSL::X509::Certificate.new(pem)) }
-        end
       end
 
       def connection(uri)
         # temporary: Spinel gap 1 (SPINEL-GAPS.md)
-        http = Net::HTTP.new(uri.hostname, uri.port, nil)
+        http = UploadConnection.new(uri.hostname, uri.port, nil)
+        http.continue_timeout = 1 if http.respond_to?(:continue_timeout=)
         http.max_retries = 0
         http.open_timeout = @config.http_open_timeout
         http.read_timeout = @config.http_read_timeout
         if uri.scheme == "https"
           http.use_ssl = true
           http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-          http.cert_store = @store if @store
+          http.cert_store = certificate_store if @config.ssl_ca_bundle
         end
         http
       end
@@ -169,8 +174,9 @@ module Aws
             @policy.before_send
             req = build_request(request.model.verb, uri, pairs, headers, payload)
             wire = nil
-            connection(uri).request(req) do |res|
-              payload.sent
+            http = connection(uri)
+            http.wait_for_upload = true if req["expect"] && http.respond_to?(:wait_for_upload=)
+            http.request(req) do |res|
               wire = reader.read(res, resume_at)
             end
             reader.finish(wire)
@@ -178,22 +184,25 @@ module Aws
             return wire
           rescue Errors::ServiceError => error
             response = context.http_response
-            if resume_at && response.status_code == 412 && !request.headers["if-match"]
+            if resume_at && response.status_code == 412 && request.headers["if-match"] != reader.etag
               raise Seahorse::Client::NetworkingError.new(error)
             end
-            if response.status_code == 307 && @config.follow_redirects && !redirected && response.headers["location"]
+            if response.status_code == 307 && @config.follow_redirects && !redirected
               redirected = true
               begin
-                location = URI.parse(response.headers["location"])
+                location = URI.parse(response.headers["location"].to_s)
               rescue URI::InvalidURIError
                 raise ArgumentError, "invalid S3 redirect Location"
               end
               unless %w[http https].include?(location.scheme) && !location.host.to_s.empty?
                 raise ArgumentError, "S3 redirect Location must be an absolute HTTP(S) URL"
               end
+              if payload.size > 0 && (request.model.verb != "PUT" || uri.authority != location.authority || uri.scheme != location.scheme)
+                raise ArgumentError, "unsupported S3 redirect for a request body outside a same-origin PUT"
+              end
               unless uri.hostname.include?("fips")
                 uri = location
-                pairs = URI.decode_www_form(uri.query || "")
+                pairs = []
               end
               next
             end
@@ -225,14 +234,15 @@ module Aws
               if reader.callback? && !resume_at && !error.is_a?(Seahorse::Client::NetHttp::Handler::TruncatedBodyError)
                 raise Plugins::NonRetryableStreamingError.new(error)
               end
-              headers["if-match"] ||= reader.etag
-              unless headers["if-match"] && reader.remaining?
+              unless reader.etag && reader.etag.match?(/\A"[^"\x00-\x20\x7f]*"\z/) && reader.remaining?
                 raise Seahorse::Client::NetworkingError.new(ResponseReader::InvalidResume.new("resumed GET requires an ETag and original length"))
               end
+              headers["if-match"] = reader.etag
               resume_at = reader.received
               headers["range"] = "bytes=#{resume_at}-"
             end
           end
+          reader.reset_target
           @policy.backoff(attempt, throttled, retry_after)
           attempt += 1
         end
@@ -243,17 +253,27 @@ module Aws
 
       private
 
+      def certificate_store
+        return @store if @store
+        # Spinel does not yet expose Store#add_file (SPINEL-GAPS.md).
+        certs = File.read(@config.ssl_ca_bundle).scan(/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/m)
+        raise ArgumentError, "CA bundle contains no certificates" if certs.empty?
+        store = OpenSSL::X509::Store.new
+        certs.each { |pem| store.add_cert(OpenSSL::X509::Certificate.new(pem)) }
+        @store = store
+      end
+
       def build_request(method, uri, pairs, headers, payload)
         if uri.scheme != "https" && headers.keys.any? { |k| k.end_with?("customer-key") }
           raise ArgumentError, "S3 customer encryption keys require an HTTPS endpoint"
         end
         path = uri.path.empty? ? "/" : uri.path
         query = pairs.map { |p| p[1].nil? ? Signer.escape(p[0]) : Signer.query([p]) }.join("&")
-        route = path + (query.empty? ? "" : "?" + query)
+        route = uri.query ? path + "?" + uri.query : path + (query.empty? ? "" : "?" + query)
         signed = headers.merge("host" => uri.authority)
         # Net::HTTP manages framing. Content-Length is outside the SDK signing set.
         signed.delete("content-length")
-        @signer.authorize(method, path, pairs, signed, payload.sha256, @policy.signing_time(uri.hostname))
+        @signer.authorize(method, path, pairs, signed, payload.sha256, @policy.signing_time(uri.hostname), uri.query)
         req = case method
               when "HEAD" then Net::HTTP::Head.new(route)
               when "GET" then Net::HTTP::Get.new(route)
@@ -264,7 +284,7 @@ module Aws
               end
         signed.each { |k, v| req[k] = v }
         req["accept-encoding"] = "identity"
-        payload.attach(req) if method == "PUT" || method == "POST"
+        payload.attach(req, !@config.use_accelerate_endpoint) if method == "PUT" || method == "POST"
         req
       end
     end

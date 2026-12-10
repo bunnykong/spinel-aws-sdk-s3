@@ -61,7 +61,7 @@ p h.respond_to?(:max_retries=)
 
 ## 5. Copying a byte range
 
-CRuby prints `3`. The native binary exits with `NoMethodError` for `IO.copy_stream`. The upload signer uses bounded `pread` calls to hash successive byte ranges without moving the file cursor.
+CRuby prints `3`. The native binary exits with `NoMethodError` for `IO.copy_stream`. The upload signer hashes bounded chunks and rewinds before transmission.
 
 ```ruby
 require 'tempfile'
@@ -78,8 +78,8 @@ end
 
 The same six bytes reached a loopback peer on CRuby and Spinel. After the response arrived,
 CRuby printed `[6, ""]` and Spinel printed `[0, "sample"]`. The fixture file contains `sample`.
-`CURSOR_ENDPOINT` supplies the loopback peer's port. The transport temporarily seeks the caller's regular
-file to the transmitted length after receiving response headers. Retries rewind before sending.
+`CURSOR_ENDPOINT` supplies the loopback peer's port. The transport reads bounded chunks and advances the caller's regular
+file as each chunk is consumed. Retries rewind before sending.
 
 ```ruby
 require "net/http"
@@ -101,8 +101,8 @@ own file handle. The open, closed and removal states are exercised by the stream
 
 The loopback peer reads the six-byte body and closes the connection. Both runtimes raise
 `EOFError`. After a rewind, CRuby prints `[6, ""]` and the native binary prints `[0, "sample"]`.
-The client can correct the cursor once headers arrive. A failed request gives it no reliable
-count of the bytes that reached the peer.
+The streaming payload keeps its own consumed-byte count. This lets it position a regular
+file before a response arrives, including on this failure path.
 
 ```ruby
 require "net/http"
@@ -135,3 +135,41 @@ end
 def emit(value) = puts(JSON.generate([value]))
 emit(ARGV.empty? ? :sample : Receipt.new)
 ```
+
+## 9. Block count on an indexed response
+
+CRuby 4.0.7 prints `[3, 3, 3]`. Spinel `faa18db1e4` prints `[3, 0, 0]`. After an
+indexed assignment on a factory result, the compiler dispatches a block-form `count`
+through Enumerable even though the returned object defines its own method.
+
+```ruby
+class Receipt
+  def initialize
+    @fields = {etag: "old", bucket: "orchard", key: "record"}
+  end
+  def count = @fields.size
+  def each
+    yield self
+  end
+  def []=(key, value)
+    @fields[key] = value
+  end
+end
+class Laboratory
+  def head = Receipt.new
+end
+def client = Laboratory.new
+def witness = yield
+a = Receipt.new
+b = Laboratory.new.head
+c = client.head
+p [a.count { false }, b.count { false }, c.count { false }]
+witness { a[:etag] = "changed" }
+witness { b[:etag] = "changed" }
+witness { c[:etag] = "changed" }
+```
+
+The S3 response refuses an implicit walk from Spinel's Enumerable builtins in `each`.
+This keeps the caller's block and the network untouched. Explicit enumeration uses
+`each_page`, including the Enumerator returned by a blockless `each`. The workaround
+leaves the application's Hash methods alone.

@@ -10,6 +10,7 @@ module Aws
         if input.is_a?(Struct)
           expected = "Aws::S3::Types::#{shape}"
           raise ArgumentError, "expected #{path} to be a Hash or #{expected}" unless Types.accepts?(shape, input)
+          typed = true
           fields = {}
           input.each_pair { |key, value| fields[key] = value }
           input = fields
@@ -24,6 +25,10 @@ module Aws
           next if value.nil?
           ref = members[key]
           raise ArgumentError, "unexpected parameter #{path}[#{key.inspect}]" unless ref
+          if typed && ref.type == :list && Shapes::LISTS.fetch(ref.shape).type == :structure &&
+             value.is_a?(Array) && value.any?(&:nil?)
+            raise NoMethodError, "nil item in #{path}[#{key.inspect}]"
+          end
           result[key] = convert(ref, value, "#{path}[#{key.inspect}]")
         end
         result
@@ -90,10 +95,12 @@ module Aws
         if config && !presign
           if @model.download_checksum && config.response_checksum_validation == "when_supported"
             @params[@model.download_checksum] ||= "ENABLED"
+            input[@model.download_checksum] = @params[@model.download_checksum] if input.is_a?(Struct)
           end
-          if @model.upload_checksum && config.request_checksum_calculation == "when_supported" &&
-             !@params.keys.any? { |key| key.to_s.start_with?("checksum_") }
-            @params[@model.upload_checksum] = "CRC32"
+          automatic = config.request_checksum_calculation == "when_supported" || Shapes::REQUIRED_CHECKSUM.include?(operation)
+          if automatic && @model.upload_checksum && !@params.keys.any? { |key| checksum_header?(key) }
+            @params[@model.upload_checksum] ||= "CRC32"
+            input[@model.upload_checksum] = @params[@model.upload_checksum] if input.is_a?(Struct)
           end
         end
         @pairs = []
@@ -124,12 +131,13 @@ module Aws
         if @model.input_payload
           @headers["content-type"] ||= @model.input_payload == :body ? "application/octet-stream" : "application/xml"
         end
-        if [:delete_objects, :put_object_tagging].include?(operation) && !@headers["x-amz-sdk-checksum-algorithm"]
-          @headers["content-md5"] ||= Base64.strict_encode64(OpenSSL::Digest::MD5.digest(@body))
-        end
       end
 
       private
+
+      def checksum_header?(key)
+        Shapes::MEMBERS.fetch(@model.input).fetch(key).wire.downcase.start_with?("x-amz-checksum-")
+      end
 
       def customer_keys
         %w[x-amz-server-side-encryption-customer-key x-amz-copy-source-server-side-encryption-customer-key].each do |name|

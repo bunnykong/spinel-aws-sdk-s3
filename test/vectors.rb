@@ -23,5 +23,16 @@ if example_id
   raise "query vector" unless url.end_with?("aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404")
   puts "5 AWS SigV4 vectors passed"
 else
-  puts "4 AWS header vectors passed (set S3_SIGV4_EXAMPLE_ID for the published query vector)"
+  puts "4 AWS header vectors passed"
+  puts "Published SigV4 query vector SKIPPED (S3_SIGV4_EXAMPLE_ID unset)"
 end
+
+# Known residues from AWS Common Runtime's aws-checksums, split across updates.
+bytes = (0..255).to_a.pack("C*") * 9
+{"CRC32C" => "Kd7ynA==", "CRC64NVME" => "Kmr8T2Z6Cn0="}.each do |algorithm, expected|
+  sum = Aws::S3::Checksum.new(algorithm)
+  sum.update(bytes.byteslice(0, 101))
+  sum.update(bytes.byteslice(101..))
+  raise "#{algorithm} streaming vector" unless sum.encoded == expected
+end
+puts "2 incremental CRC vectors passed"

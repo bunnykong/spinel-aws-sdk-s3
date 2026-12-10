@@ -7,14 +7,14 @@ require_relative "signing_cases"
 class RecordingSigner < Aws::S3::Signer
   attr_reader :last
 
-  def calculate(method, path, pairs, headers, payload_hash, stamp)
+  def calculate(method, path, pairs, headers, payload_hash, stamp, raw_query = nil)
     result = super
     @last = [result.canonical_request, result.string_to_sign, result.signature]
     result
   end
 
-  def authorize(method, path, pairs, headers, payload_hash, time)
-    super(method, path, pairs, headers, payload_hash, SigningCases::CLOCK)
+  def authorize(method, path, pairs, headers, payload_hash, time, raw_query = nil)
+    super(method, path, pairs, headers, payload_hash, SigningCases::CLOCK, raw_query)
   end
 end
 
@@ -49,6 +49,10 @@ client = RecordingClient.new
 SigningCases.operations(client) do |name, _response|
   puts JSON.generate([name, client.signer.last])
 end
+uri = URI.parse(SigningCases::ENDPOINT + "/after?" + SigningCases::REDIRECT_QUERY)
+client.signer.authorize("GET", uri.path, [], {"host" => uri.authority},
+                        OpenSSL::Digest::SHA256.hexdigest(""), SigningCases::CLOCK, uri.query)
+puts JSON.generate(["redirect query", client.signer.last])
 SigningCases.presigns(Aws::S3::Presigner.new(client: client)) do |name, url, headers, _type|
   puts JSON.generate([name, client.signer.last, url, headers])
 end
