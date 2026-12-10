@@ -86,11 +86,11 @@ Set `RUBY` to the desired CRuby executable. To include the full published query 
 [AWS query example](https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sigv4-query-string-auth.html).
 
 `script/oracle` requires CRuby 4.0.7, Spinel, Docker, OpenSSL, curl and Python 3 for child-process peak RSS.
-Install the oracle gems into a separate gem home. The client package uses the standard library.
+Install the oracle gems into a separate gem home. The CRuby client requires the `rexml` gem. The isolated reference installation uses `rexml` 3.4.4.
 
 ```sh
 gem install --no-document aws-eventstream:1.4.0 aws-partitions:1.1253.0 aws-sigv4:1.12.1 jmespath:1.6.2 \
-  aws-sdk-core:3.254.1 aws-sdk-kms:1.130.0 aws-sdk-s3:1.229.0
+  aws-sdk-core:3.254.1 aws-sdk-kms:1.130.0 aws-sdk-s3:1.229.0 rexml:3.4.4
 export S3_DOCKER_LOCK=/path/to/the/shared-docker.lock
 script/oracle
 ```
@@ -105,4 +105,7 @@ uses the pinned gem's request serialization and SigV4 signer. The wire scenarios
 readers and binary digests. They also check version pagination, presigned requests, TLS rejection and a 200 MiB streamed
 GET. Pass operation names to `script/oracle` to select individual wire scenarios. [Spinel reductions](SPINEL-GAPS.md).
 
-Released under the [MIT license](LICENSE).
+## License
+
+The package is licensed under Apache-2.0. The S3 shapes and static bindings derive from the AWS SDK
+for Ruby. The generator and hand-written client are original code. [License](LICENSE) and [attribution](NOTICE).

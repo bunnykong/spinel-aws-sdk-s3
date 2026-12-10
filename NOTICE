@@ -1,0 +1,7 @@
+spinel-aws-sdk-s3
+
+The generated S3 service model, operation metadata, and names in the static
+bindings derive from the AWS SDK for Ruby (aws-sdk-s3 1.229.0 and
+aws-sdk-core 3.254.1), Copyright Amazon.com, Inc. or its affiliates.
+The AWS SDK for Ruby is distributed under the Apache License, Version 2.0.
+The hand-written client, transport and generator are original to this project.
