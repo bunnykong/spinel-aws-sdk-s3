@@ -41,6 +41,7 @@ module Aws
           end
           raise ArgumentError, "upload bytes must match size; rewind the body" unless @owned.size == @size
           @io = @owned
+          @source = body
         end
         digest = OpenSSL::Digest.new("SHA256")
         each_chunk { |chunk| digest.update(chunk) }
@@ -95,6 +96,8 @@ module Aws
         if @owned
           @owned.close
           File.unlink(@owned.path)
+          # Spooling consumed the adapter even if the peer declined the body before its first byte.
+          @source.rewind if @source && @offset == 0
         end
       end
     end

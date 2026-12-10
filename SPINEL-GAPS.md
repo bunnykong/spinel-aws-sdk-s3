@@ -204,3 +204,18 @@ spinel lookup.rb -o lookup
 CRuby 4.0.7 and Spinel `faa18db1e4` both print `true`. On arm64 Darwin the 48-class native build
 reports a 75,904-byte frame against a 65,536-byte limit. Eight classes give the same answer and compile
 without a warning.
+
+## 11. Saving a hash enumerator before editing the hash
+
+```ruby
+fields = {"first" => "1"}
+saved = fields.enum_for(:each)
+fields["first"] = "2"
+fields["second"] = "3"
+p [saved.to_a, saved.size]
+```
+
+CRuby 4.0.7 prints `[[["first", "2"], ["second", "3"]], nil]`.
+Spinel `faa18db1e4` prints `[[["first", "1"]], 1]`. The temporary workaround in
+`Headers#each` captures the hash in an `Enumerator.new` block and reads it when iteration starts.
+Clearing the headers replaces the hash, so a saved enumerator retains the earlier entries.

@@ -3,7 +3,8 @@ require "json"
 
 def signed_identity(signer)
   uri = URI.parse(signer.presigned_url(:get_object, bucket: "orchard", key: "note"))
-  [uri.path, URI.decode_www_form(uri.query).to_h.fetch("X-Amz-Credential").split("/").first]
+  scope = URI.decode_www_form(uri.query).to_h.fetch("X-Amz-Credential").split("/")
+  [uri.path, scope.first, scope[2]]
 end
 
 opts = {force_path_style: true}
@@ -34,6 +35,17 @@ begin
     exit
   end
   client = Aws::S3::Client.new(opts)
+  if label == "environment profile switched"
+    first = signed_identity(Aws::S3::Presigner.new(client: client))
+    ENV["AWS_PROFILE"] = "pear"
+    current = Aws::S3::Client.new(opts)
+    explicit = Aws::S3::Client.new(opts.merge(profile: "pear"))
+    current_signature = signed_identity(Aws::S3::Presigner.new(client: current))
+    explicit_signature = signed_identity(Aws::S3::Presigner.new(client: explicit))
+    puts JSON.generate([first, current_signature, signed_identity(Aws::S3::Presigner.new), explicit_signature,
+                        current.config.correct_clock_skew, explicit.config.correct_clock_skew])
+    exit
+  end
   if label == "shared files replaced"
     first = signed_identity(Aws::S3::Presigner.new(client: client))
     File.write(ENV.fetch("AWS_CONFIG_FILE"), "[default]\nregion=us-east-1\nendpoint_url=http://127.0.0.1:9222/replacement\n")

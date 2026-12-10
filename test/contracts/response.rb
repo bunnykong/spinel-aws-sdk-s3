@@ -21,6 +21,15 @@ observe("saved-header-enumerator") do
   headers[:After] = 2
   [saved.to_a, headers.to_h]
 end
+observe("saved-header-edits") do
+  headers = head.context.http_response.headers
+  headers.clear
+  headers[:First] = 1
+  saved = headers.each_pair
+  headers[:First] = 2
+  headers[:Second] = 3
+  [saved.to_a, saved.size]
+end
 observe("cloned-page-cache") do
   page = peer_client("page-surface").list_objects_v2(bucket: "bucket")
   before = page.next_page?

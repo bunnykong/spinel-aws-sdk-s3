@@ -17,21 +17,21 @@ module Aws
         FILES_LOCK.synchronize do
           @shared_files ||= begin
             enabled = !ENV["AWS_SDK_CONFIG_OPT_OUT"]
+            default_profile = ENV["AWS_PROFILE"] || "default"
             config = enabled ? sections(ENV["AWS_CONFIG_FILE"] || "~/.aws/config") : {}
-            [enabled, config, sections(ENV["AWS_SHARED_CREDENTIALS_FILE"] || "~/.aws/credentials")]
+            [enabled, config, sections(ENV["AWS_SHARED_CREDENTIALS_FILE"] || "~/.aws/credentials"), default_profile]
           end
         end
       end
 
       def initialize(options)
         @options = options
-        @config_enabled, @sections, key_sections = Profile.shared_files
-        name = options[:profile] || ENV["AWS_PROFILE"]
-        selected = name || "default"
+        @config_enabled, @sections, key_sections, default_profile = Profile.shared_files
+        selected = options[:profile] || default_profile
         @config = @sections.fetch(selected, {})
         @settings = @config.merge(key_sections.fetch(selected, {}))
         # DEFAULT_PROFILE is an alias in the SDK credential chain only.
-        identity = name || ENV["AWS_DEFAULT_PROFILE"] || "default"
+        identity = options[:profile] || ENV["AWS_PROFILE"] || ENV["AWS_DEFAULT_PROFILE"] || "default"
         @sources = [key_sections.fetch(identity, {}), @sections.fetch(identity, {})]
         (Shapes::PROFILE_KEYS - SUPPORTED).each do |key|
           env_key = key == "endpoint_discovery_enabled" ? "AWS_ENABLE_ENDPOINT_DISCOVERY" : "AWS_" + key.upcase
@@ -156,16 +156,17 @@ module Aws
         section = nil
         group = nil
         File.foreach(File.expand_path(path)) do |raw|
-          line = raw.sub(/\s;.*$/, "").rstrip
+          line = raw.sub(/\s;.*$/, "").chomp
           if (header = line[/\A\[([^\[\]]+)\]\s*(?:#.+)?\z/, 1])
             section = (result[header.sub(/\Aprofile\s+/, "")] ||= {})
             group = nil
-          elsif section && (item = /\A(\s*)([^#;=][^=]*?)\s*=\s*(.*)\z/.match(line))
+          elsif section && (item = /\A(\s*)([^#;=][^=]*?)\s*=(?:\s*(.+?)\s*)?\z/.match(line))
             indent, key, value = item[1], item[2], item[3]
             if indent.empty?
-              group = value.empty? ? key : nil
-              section[key] = value unless value.empty?
-            elsif group && !value.empty?
+              # The SDK keeps one whitespace character for a padded empty assignment.
+              group = value.to_s.strip.empty? ? key : nil
+              section[key] = value if value
+            elsif group && value
               section[group + "." + key] = value
             end
           end

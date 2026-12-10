@@ -51,3 +51,9 @@ end
     [result.etag, stream.pos]
   end
 end
+
+reader = SizedOrchardReader.new
+reader.read(2)
+observe("upload-without-position") do
+  peer_client("upload-without-position", request_checksum_calculation: "when_required").put_object(params.merge(body: reader)).etag
+end

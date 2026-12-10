@@ -1,6 +1,6 @@
 require "stringio"
 
-class OrchardStream
+class OrchardReader
   attr_reader :reads
 
   def initialize
@@ -14,6 +14,13 @@ class OrchardStream
   end
 
   def rewind = @io.rewind
+end
+
+class SizedOrchardReader < OrchardReader
+  def size = 6
+end
+
+class OrchardStream < OrchardReader
   def pos = @io.pos
 end
 

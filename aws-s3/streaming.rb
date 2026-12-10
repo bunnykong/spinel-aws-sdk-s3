@@ -17,7 +17,11 @@ module Seahorse
         alias include? key?
         alias has_key? key?
         def each
-          return @fields.enum_for(:each) unless block_given?
+          unless block_given?
+            # Temporary: Spinel snapshots Hash#enum_for(:each) (SPINEL-GAPS.md, 11).
+            fields = @fields
+            return Enumerator.new { |y| fields.each { |key, value| y << [key, value] } }
+          end
           @fields.each { |key, value| yield key, value }
           nil
         end

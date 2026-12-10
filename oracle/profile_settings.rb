@@ -34,6 +34,10 @@ module ProfileContracts
     process_setting = "credential_process=#{ruby} #{program}\n"
     provider = lambda { |reason, sdk| {refusal: reason, sdk: sdk} }
     policy_answer = ["standard", 1, "when_supported", "when_required", false]
+    apple = "[profile apple]\nregion=eu-west-1\nendpoint_url=http://127.0.0.1:9230/first\ncorrect_clock_skew=true\n"
+    pear = "[profile pear]\nregion=eu-west-2\nendpoint_url=http://127.0.0.1:9230/second\ncorrect_clock_skew=false\n"
+    keys = "[apple]\n" + KEYS.sub("=profile", "=apple") + "[pear]\n" + KEYS.sub("=profile", "=pear")
+    switched = ["/first/orchard/note", "pear", "eu-west-1"]
     [
       ["default profile alias", file + NAMED, "[orchard]\n" + KEYS.sub("=profile", "=orchard-file"),
        {"AWS_DEFAULT_PROFILE"=>"orchard"}, local_answer.dup.tap { |row| row[4] = "orchard-file" }],
@@ -61,7 +65,11 @@ module ProfileContracts
       ["profile policies", file+policy, "", policy_keys, policy_answer],
       ["credential policies", file, "[default]\n"+policy, policy_keys, policy_answer],
       ["environment policies", file+policy, "", {"AWS_RETRY_MODE"=>"adaptive","AWS_MAX_ATTEMPTS"=>"4"}, ["adaptive",4,"when_required","when_required",false]],
-      ["shared files replaced", file, "[default]\n" + KEYS.sub("=profile", "=apple"), {}, [["/local/orchard/note", "apple"]] * 3],
+      ["shared files replaced", file, "[default]\n" + KEYS.sub("=profile", "=apple"), {}, [["/local/orchard/note", "apple", "us-east-1"]] * 3],
+      ["environment profile switched", apple + pear, keys, {"AWS_PROFILE"=>"apple"},
+       [["/first/orchard/note", "apple", "eu-west-1"], switched, switched, ["/second/orchard/note", "pear", "eu-west-2"], true, false]],
+      ["whitespace profile skew", file+"correct_clock_skew=   \n", "", {}, ["ArgumentError"]],
+      ["empty profile skew", file+"correct_clock_skew=\n", "", {}, local_answer],
       ["invalid profile skew", file+"correct_clock_skew=TRUE\n", "", {}, ["ArgumentError"]],
       ["invalid environment skew", file, "", {"AWS_CORRECT_CLOCK_SKEW"=>"other"}, ["ArgumentError"]],
       ["environment skew wins", file+"correct_clock_skew=other\n", "", {"AWS_CORRECT_CLOCK_SKEW"=>"true"}, local_answer],

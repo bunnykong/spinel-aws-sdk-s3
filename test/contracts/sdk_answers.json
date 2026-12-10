@@ -24,6 +24,7 @@
     ["canonical-headers-from-response","ok",["\"sample\"","\"sample\"","\"sample\"","8"]],
     ["canonical-headers-in-block","ok",[["\"sample\"","\"sample\"","8"]]],
     ["saved-header-enumerator","ok",[[["before","1"]],{"after":"2"}]],
+    ["saved-header-edits","ok",[[["first","2"],["second","3"]],null]],
     ["cloned-page-cache","ok",[true,true,true]],
     ["response-json","ok",["Hash",8]],
     ["full-response-json","ok",{"last_modified":"2025-03-04 05:06:07 +0000","content_length":8,"etag":"\"sample\"","version_id":"null","content_type":"application/octet-stream","metadata":{"mixed":"blue"}}],
@@ -92,7 +93,9 @@
   ],
   "expect_continue": [
     ["precondition-answer","error","Aws::S3::Errors::PreconditionFailed","PreconditionFailed",412],
-    ["precondition-cursor","ok",[0,"sample"]]
+    ["precondition-cursor","ok",[0,"sample"]],
+    ["precondition-adapter","error","Aws::S3::Errors::PreconditionFailed","PreconditionFailed",412],
+    ["precondition-adapter-remaining","ok","sample"]
   ],
   "upload_cursor": [
     ["upload-whole-file",["ok","\"stored\""],6,""],
@@ -114,7 +117,8 @@
     ["upload-suffix_optin-tempfile",["ok","\"stored\""],6,""],
     ["upload-noreply-tempfile",["error","Seahorse::Client::NetworkingError","EOFError"],6,""],
     ["upload-adapter-zero","ok",["\"stored\"",6]],
-    ["upload-adapter-offset","ok",["\"stored\"",6]]
+    ["upload-adapter-offset","ok",["\"stored\"",6]],
+    ["upload-without-position","ok","\"stored\""]
   ],
   "checksums": [
     ["limits-digest-crc32","ok","123456789"],

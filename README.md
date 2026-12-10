@@ -80,7 +80,7 @@ a File or StringIO contains the error response bytes and sits at position zero.
   String or Symbol names for `[]`, `[]=`, `key?`, `has_key?`, `include?`, `delete` and
   `values_at`. They support `each`, `each_pair`, `keys`, `values`, `update`, `clear`,
   `to_h` and `to_hash`. Assignment stringifies values, including nil and false. Iteration uses lowercase String keys.
-  A saved header enumerator follows the original header hash through a later `clear`.
+  A saved header enumerator sees edits to its original hash. After `clear`, it still iterates that hash.
 - **Bodies.** An untargeted GET returns a rewound StringIO. A supplied IO keeps its own
   interface. A path returns a managed body supporting `read`, `write`, `size`, `open?`,
   `close` and `rewind`. Only an explicitly ranged path exposes `path` and `closed?`. For an
@@ -113,7 +113,8 @@ The transport sends checksum headers and signs the payload SHA-256, including on
 The SDK can send the checksum in a trailer or sign TLS body bytes as `UNSIGNED-PAYLOAD`.
 The checksum algorithm, digest, object bytes and metadata remain the same in either encoding.
 A nonempty upload uses `Expect: 100-continue` unless the Accelerate option disables it.
-An immediate precondition failure leaves a File unread. If a peer consumes the body and
+An immediate precondition failure leaves a File unread. With an automatic checksum,
+the same failure leaves a sized adapter rewound. If a peer consumes the body and
 closes before returning headers, the cursor records the bytes consumed.
 
 GET requests checksums by default. Set `response_checksum_validation: "when_required"` to
@@ -148,7 +149,9 @@ The default profile is `default`. Select another with `profile:` or `AWS_PROFILE
 Client calls and offline presigning use the same resolver.
 `AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` override `~/.aws/config` and
 `~/.aws/credentials`. Config uses `[profile name]` and credentials uses `[name]`.
-Each process reads the two files once. Later clients and presigners reuse those profiles.
+Each process reads the two files and their default settings profile once. Changing `AWS_PROFILE`
+then selects new credentials for clients and presigners. The endpoint, region and other file
+settings still come from the initial profile. An explicit `profile:` selects both settings and credentials.
 Both use `[default]`. The pinned SDK also accepts bare or `profile`-prefixed section names in either file.
 File paths expand a leading `~`. Keys and section names are case-sensitive. A semicolon
 preceded by whitespace starts an inline comment. A trailing `#` in a value stays in the value.
@@ -231,7 +234,8 @@ HTTP 200 with an S3 error document raises the modeled exception. GET object byte
 - **Clock skew.** As in the gem, standard and adaptive modes correct a skewed signing time.
   Legacy mode and `AWS_CORRECT_CLOCK_SKEW=false` can retry with the original clock and return
   the service error. `correct_clock_skew:` overrides the environment and profile setting. Only lowercase
-  `true` and `false` are valid in the environment and profile. Other values raise `ArgumentError`.
+  `true` and `false` are valid in the environment and profile. An empty profile assignment uses
+  the default. A whitespace-only profile value or another invalid value raises `ArgumentError`.
 - **JSON footprint.** Spinel links its JSON implementation even for a program that only calls
   HEAD. On the pinned compiler, moving the require into the serialization methods prevents
   compilation. Autoloading JSON or a small encoder also fails in the native loader. The

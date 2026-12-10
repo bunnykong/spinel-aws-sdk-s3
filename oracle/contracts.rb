@@ -17,6 +17,7 @@ module Contracts
       [label, ["error", "Seahorse::Client::NetworkingError"], "ABCD"]
     when "integrity-interrupted-file" then [label, ["ok", 206, '"v1"'], "ABCDEFGH"]
     when /\Aupload-suffix(?:_default)?-/ then [label, ["error", "ArgumentError", nil], 2, "mple"]
+    when "upload-without-position" then [label, "error", "ArgumentError"]
     when "body-to-other-origin", "body-to-other-port", "body-to-other-scheme", "batch-body-redirect"
       [label, ["error", "ArgumentError"], [["first.invalid", true, true]]]
     when "redirect-body-same" then [label, "ok", '"redirected"']
@@ -78,10 +79,10 @@ module Contracts
       xml = groups.fetch("surface-typed-valid").first.fetch("xml")
       check.call(xml.include?("<Object><Key>record</Key><VersionId>one</VersionId></Object>"), "typed request changed the delete XML")
     when "expect_continue"
-      row = requests.fetch(0)
-      check.call(requests.size == 1 && row["advertised"] == 6, "precondition request")
-      check.call([row["expect"], row["bytes"]] == ["100-continue", 0], "Expect and body")
+      check.call(requests.map { |r| r["label"] }.sort == %w[precondition-adapter precondition-file], "precondition requests")
+      check.call(requests.all? { |r| r.values_at("advertised", "expect", "bytes") == [6, "100-continue", 0] }, "Expect and body")
     when "upload_cursor"
+      check.call(groups.key?("upload-without-position") == (runtime == "gem"), "positioned adapter request")
       if runtime != "gem"
         check.call(groups.keys.none? { |k| k.match?(/\Aupload-suffix(?:_default)?-/) }, "sent a refused offset")
       end
