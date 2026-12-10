@@ -8,12 +8,19 @@ module Aws
         :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def request_charged = self[:request_charged]
       end
       class AbortMultipartUploadRequest < Struct.new(
         :bucket, :key, :upload_id, :request_payer, :expected_bucket_owner,
         :if_match_initiated_time,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def upload_id = self[:upload_id]
+        def request_payer = self[:request_payer]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def if_match_initiated_time = self[:if_match_initiated_time]
       end
       class Checksum < Struct.new(
         :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme, :checksum_sha1, :checksum_sha256,
@@ -21,11 +28,23 @@ module Aws
         :checksum_type,
         keyword_init: true)
         include Aws::Structure
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def checksum_type = self[:checksum_type]
       end
       class CommonPrefix < Struct.new(
         :prefix,
         keyword_init: true)
         include Aws::Structure
+        def prefix = self[:prefix]
       end
       class CompleteMultipartUploadOutput < Struct.new(
         :location, :bucket, :key, :expiration, :etag,
@@ -35,6 +54,27 @@ module Aws
         :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def location = self[:location]
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def expiration = self[:expiration]
+        def etag = self[:etag]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def checksum_type = self[:checksum_type]
+        def server_side_encryption = self[:server_side_encryption]
+        def version_id = self[:version_id]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_charged = self[:request_charged]
       end
       class CompleteMultipartUploadRequest < Struct.new(
         :bucket, :key, :multipart_upload, :upload_id, :checksum_crc32,
@@ -44,11 +84,35 @@ module Aws
         :sse_customer_algorithm, :sse_customer_key, :sse_customer_key_md5,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def multipart_upload = self[:multipart_upload]
+        def upload_id = self[:upload_id]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def checksum_type = self[:checksum_type]
+        def mpu_object_size = self[:mpu_object_size]
+        def request_payer = self[:request_payer]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def if_match = self[:if_match]
+        def if_none_match = self[:if_none_match]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
       end
       class CompletedMultipartUpload < Struct.new(
         :parts,
         keyword_init: true)
         include Aws::Structure
+        def parts = self[:parts]
       end
       class CompletedPart < Struct.new(
         :etag, :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme, :checksum_sha1,
@@ -56,6 +120,18 @@ module Aws
         :checksum_xxhash128, :part_number,
         keyword_init: true)
         include Aws::Structure
+        def etag = self[:etag]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def part_number = self[:part_number]
       end
       class CopyObjectOutput < Struct.new(
         :copy_object_result, :expiration, :copy_source_version_id, :version_id, :server_side_encryption,
@@ -63,6 +139,17 @@ module Aws
         :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def copy_object_result = self[:copy_object_result]
+        def expiration = self[:expiration]
+        def copy_source_version_id = self[:copy_source_version_id]
+        def version_id = self[:version_id]
+        def server_side_encryption = self[:server_side_encryption]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def ssekms_encryption_context = self[:ssekms_encryption_context]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_charged = self[:request_charged]
       end
       class CopyObjectRequest < Struct.new(
         :acl, :bucket, :cache_control, :checksum_algorithm, :content_disposition,
@@ -76,6 +163,50 @@ module Aws
         :object_lock_retain_until_date, :object_lock_legal_hold_status, :expected_bucket_owner, :expected_source_bucket_owner,
         keyword_init: true)
         include Aws::Structure
+        def acl = self[:acl]
+        def bucket = self[:bucket]
+        def cache_control = self[:cache_control]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def content_disposition = self[:content_disposition]
+        def content_encoding = self[:content_encoding]
+        def content_language = self[:content_language]
+        def content_type = self[:content_type]
+        def copy_source = self[:copy_source]
+        def copy_source_if_match = self[:copy_source_if_match]
+        def copy_source_if_modified_since = self[:copy_source_if_modified_since]
+        def copy_source_if_none_match = self[:copy_source_if_none_match]
+        def copy_source_if_unmodified_since = self[:copy_source_if_unmodified_since]
+        def expires = self[:expires]
+        def grant_full_control = self[:grant_full_control]
+        def grant_read = self[:grant_read]
+        def grant_read_acp = self[:grant_read_acp]
+        def grant_write_acp = self[:grant_write_acp]
+        def if_match = self[:if_match]
+        def if_none_match = self[:if_none_match]
+        def key = self[:key]
+        def metadata = self[:metadata]
+        def metadata_directive = self[:metadata_directive]
+        def tagging_directive = self[:tagging_directive]
+        def annotation_directive = self[:annotation_directive]
+        def server_side_encryption = self[:server_side_encryption]
+        def storage_class = self[:storage_class]
+        def website_redirect_location = self[:website_redirect_location]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def ssekms_encryption_context = self[:ssekms_encryption_context]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def copy_source_sse_customer_algorithm = self[:copy_source_sse_customer_algorithm]
+        def copy_source_sse_customer_key = self[:copy_source_sse_customer_key]
+        def copy_source_sse_customer_key_md5 = self[:copy_source_sse_customer_key_md5]
+        def request_payer = self[:request_payer]
+        def tagging = self[:tagging]
+        def object_lock_mode = self[:object_lock_mode]
+        def object_lock_retain_until_date = self[:object_lock_retain_until_date]
+        def object_lock_legal_hold_status = self[:object_lock_legal_hold_status]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def expected_source_bucket_owner = self[:expected_source_bucket_owner]
       end
       class CopyObjectResult < Struct.new(
         :etag, :last_modified, :checksum_type, :checksum_crc32, :checksum_crc32c,
@@ -83,6 +214,19 @@ module Aws
         :checksum_xxhash64, :checksum_xxhash3, :checksum_xxhash128,
         keyword_init: true)
         include Aws::Structure
+        def etag = self[:etag]
+        def last_modified = self[:last_modified]
+        def checksum_type = self[:checksum_type]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
       end
       class CopyPartResult < Struct.new(
         :etag, :last_modified, :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme,
@@ -90,6 +234,18 @@ module Aws
         :checksum_xxhash3, :checksum_xxhash128,
         keyword_init: true)
         include Aws::Structure
+        def etag = self[:etag]
+        def last_modified = self[:last_modified]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
       end
       class CreateMultipartUploadOutput < Struct.new(
         :abort_date, :abort_rule_id, :bucket, :key, :upload_id,
@@ -97,6 +253,20 @@ module Aws
         :bucket_key_enabled, :request_charged, :checksum_algorithm, :checksum_type,
         keyword_init: true)
         include Aws::Structure
+        def abort_date = self[:abort_date]
+        def abort_rule_id = self[:abort_rule_id]
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def upload_id = self[:upload_id]
+        def server_side_encryption = self[:server_side_encryption]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def ssekms_encryption_context = self[:ssekms_encryption_context]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_charged = self[:request_charged]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def checksum_type = self[:checksum_type]
       end
       class CreateMultipartUploadRequest < Struct.new(
         :acl, :bucket, :cache_control, :content_disposition, :content_encoding,
@@ -108,60 +278,144 @@ module Aws
         :checksum_type,
         keyword_init: true)
         include Aws::Structure
+        def acl = self[:acl]
+        def bucket = self[:bucket]
+        def cache_control = self[:cache_control]
+        def content_disposition = self[:content_disposition]
+        def content_encoding = self[:content_encoding]
+        def content_language = self[:content_language]
+        def content_type = self[:content_type]
+        def expires = self[:expires]
+        def grant_full_control = self[:grant_full_control]
+        def grant_read = self[:grant_read]
+        def grant_read_acp = self[:grant_read_acp]
+        def grant_write_acp = self[:grant_write_acp]
+        def key = self[:key]
+        def metadata = self[:metadata]
+        def server_side_encryption = self[:server_side_encryption]
+        def storage_class = self[:storage_class]
+        def website_redirect_location = self[:website_redirect_location]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def ssekms_encryption_context = self[:ssekms_encryption_context]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_payer = self[:request_payer]
+        def tagging = self[:tagging]
+        def object_lock_mode = self[:object_lock_mode]
+        def object_lock_retain_until_date = self[:object_lock_retain_until_date]
+        def object_lock_legal_hold_status = self[:object_lock_legal_hold_status]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def checksum_type = self[:checksum_type]
       end
       class Delete < Struct.new(
         :objects, :quiet,
         keyword_init: true)
         include Aws::Structure
+        def objects = self[:objects]
+        def quiet = self[:quiet]
       end
       class DeleteMarkerEntry < Struct.new(
         :owner, :key, :version_id, :is_latest, :last_modified,
         keyword_init: true)
         include Aws::Structure
+        def owner = self[:owner]
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def is_latest = self[:is_latest]
+        def last_modified = self[:last_modified]
       end
       class DeleteObjectOutput < Struct.new(
         :delete_marker, :version_id, :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def delete_marker = self[:delete_marker]
+        def version_id = self[:version_id]
+        def request_charged = self[:request_charged]
       end
       class DeleteObjectRequest < Struct.new(
         :bucket, :key, :mfa, :version_id, :request_payer,
         :bypass_governance_retention, :expected_bucket_owner, :if_match, :if_match_last_modified_time, :if_match_size,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def mfa = self[:mfa]
+        def version_id = self[:version_id]
+        def request_payer = self[:request_payer]
+        def bypass_governance_retention = self[:bypass_governance_retention]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def if_match = self[:if_match]
+        def if_match_last_modified_time = self[:if_match_last_modified_time]
+        def if_match_size = self[:if_match_size]
       end
       class DeleteObjectsOutput < Struct.new(
         :deleted, :request_charged, :errors,
         keyword_init: true)
         include Aws::Structure
+        def deleted = self[:deleted]
+        def request_charged = self[:request_charged]
+        def errors = self[:errors]
       end
       class DeleteObjectsRequest < Struct.new(
         :bucket, :delete, :mfa, :request_payer, :bypass_governance_retention,
         :expected_bucket_owner, :checksum_algorithm,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def delete = self[:delete]
+        def mfa = self[:mfa]
+        def request_payer = self[:request_payer]
+        def bypass_governance_retention = self[:bypass_governance_retention]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def checksum_algorithm = self[:checksum_algorithm]
       end
       class DeletedObject < Struct.new(
         :key, :version_id, :delete_marker, :delete_marker_version_id,
         keyword_init: true)
         include Aws::Structure
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def delete_marker = self[:delete_marker]
+        def delete_marker_version_id = self[:delete_marker_version_id]
       end
       class Error < Struct.new(
         :key, :version_id, :code, :message,
         keyword_init: true)
         include Aws::Structure
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def code = self[:code]
+        def message = self[:message]
       end
       class GetObjectAttributesOutput < Struct.new(
         :delete_marker, :last_modified, :version_id, :request_charged, :etag,
         :checksum, :object_parts, :storage_class, :object_size,
         keyword_init: true)
         include Aws::Structure
+        def delete_marker = self[:delete_marker]
+        def last_modified = self[:last_modified]
+        def version_id = self[:version_id]
+        def request_charged = self[:request_charged]
+        def etag = self[:etag]
+        def checksum = self[:checksum]
+        def object_parts = self[:object_parts]
+        def storage_class = self[:storage_class]
+        def object_size = self[:object_size]
       end
       class GetObjectAttributesParts < Struct.new(
         :total_parts_count, :part_number_marker, :next_part_number_marker, :max_parts, :is_truncated,
         :parts,
         keyword_init: true)
         include Aws::Structure
+        def total_parts_count = self[:total_parts_count]
+        def part_number_marker = self[:part_number_marker]
+        def next_part_number_marker = self[:next_part_number_marker]
+        def max_parts = self[:max_parts]
+        def is_truncated = self[:is_truncated]
+        def parts = self[:parts]
       end
       class GetObjectAttributesRequest < Struct.new(
         :bucket, :key, :version_id, :max_parts, :part_number_marker,
@@ -169,6 +423,17 @@ module Aws
         :object_attributes,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def max_parts = self[:max_parts]
+        def part_number_marker = self[:part_number_marker]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def request_payer = self[:request_payer]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def object_attributes = self[:object_attributes]
       end
       class GetObjectOutput < Struct.new(
         :body, :delete_marker, :accept_ranges, :expiration, :restore,
@@ -182,6 +447,50 @@ module Aws
         :tag_count, :object_lock_mode, :object_lock_retain_until_date, :object_lock_legal_hold_status,
         keyword_init: true)
         include Aws::Structure
+        def body = self[:body]
+        def delete_marker = self[:delete_marker]
+        def accept_ranges = self[:accept_ranges]
+        def expiration = self[:expiration]
+        def restore = self[:restore]
+        def last_modified = self[:last_modified]
+        def content_length = self[:content_length]
+        def etag = self[:etag]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def checksum_type = self[:checksum_type]
+        def missing_meta = self[:missing_meta]
+        def version_id = self[:version_id]
+        def cache_control = self[:cache_control]
+        def content_disposition = self[:content_disposition]
+        def content_encoding = self[:content_encoding]
+        def content_language = self[:content_language]
+        def content_range = self[:content_range]
+        def content_type = self[:content_type]
+        def expires = self[:expires]
+        def expires_string = self[:expires_string]
+        def website_redirect_location = self[:website_redirect_location]
+        def server_side_encryption = self[:server_side_encryption]
+        def metadata = self[:metadata]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def storage_class = self[:storage_class]
+        def request_charged = self[:request_charged]
+        def replication_status = self[:replication_status]
+        def parts_count = self[:parts_count]
+        def tag_count = self[:tag_count]
+        def object_lock_mode = self[:object_lock_mode]
+        def object_lock_retain_until_date = self[:object_lock_retain_until_date]
+        def object_lock_legal_hold_status = self[:object_lock_legal_hold_status]
       end
       class GetObjectRequest < Struct.new(
         :bucket, :if_match, :if_modified_since, :if_none_match, :if_unmodified_since,
@@ -191,16 +500,44 @@ module Aws
         :checksum_mode,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def if_match = self[:if_match]
+        def if_modified_since = self[:if_modified_since]
+        def if_none_match = self[:if_none_match]
+        def if_unmodified_since = self[:if_unmodified_since]
+        def key = self[:key]
+        def range = self[:range]
+        def response_cache_control = self[:response_cache_control]
+        def response_content_disposition = self[:response_content_disposition]
+        def response_content_encoding = self[:response_content_encoding]
+        def response_content_language = self[:response_content_language]
+        def response_content_type = self[:response_content_type]
+        def response_expires = self[:response_expires]
+        def version_id = self[:version_id]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def request_payer = self[:request_payer]
+        def part_number = self[:part_number]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def checksum_mode = self[:checksum_mode]
       end
       class GetObjectTaggingOutput < Struct.new(
         :version_id, :tag_set,
         keyword_init: true)
         include Aws::Structure
+        def version_id = self[:version_id]
+        def tag_set = self[:tag_set]
       end
       class GetObjectTaggingRequest < Struct.new(
         :bucket, :key, :version_id, :expected_bucket_owner, :request_payer,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def request_payer = self[:request_payer]
       end
       class HeadObjectOutput < Struct.new(
         :delete_marker, :accept_ranges, :expiration, :restore, :archive_status,
@@ -214,6 +551,50 @@ module Aws
         :tag_count, :object_lock_mode, :object_lock_retain_until_date, :object_lock_legal_hold_status,
         keyword_init: true)
         include Aws::Structure
+        def delete_marker = self[:delete_marker]
+        def accept_ranges = self[:accept_ranges]
+        def expiration = self[:expiration]
+        def restore = self[:restore]
+        def archive_status = self[:archive_status]
+        def last_modified = self[:last_modified]
+        def content_length = self[:content_length]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def checksum_type = self[:checksum_type]
+        def etag = self[:etag]
+        def missing_meta = self[:missing_meta]
+        def version_id = self[:version_id]
+        def cache_control = self[:cache_control]
+        def content_disposition = self[:content_disposition]
+        def content_encoding = self[:content_encoding]
+        def content_language = self[:content_language]
+        def content_type = self[:content_type]
+        def content_range = self[:content_range]
+        def expires = self[:expires]
+        def expires_string = self[:expires_string]
+        def website_redirect_location = self[:website_redirect_location]
+        def server_side_encryption = self[:server_side_encryption]
+        def metadata = self[:metadata]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def storage_class = self[:storage_class]
+        def request_charged = self[:request_charged]
+        def replication_status = self[:replication_status]
+        def parts_count = self[:parts_count]
+        def tag_count = self[:tag_count]
+        def object_lock_mode = self[:object_lock_mode]
+        def object_lock_retain_until_date = self[:object_lock_retain_until_date]
+        def object_lock_legal_hold_status = self[:object_lock_legal_hold_status]
       end
       class HeadObjectRequest < Struct.new(
         :bucket, :if_match, :if_modified_since, :if_none_match, :if_unmodified_since,
@@ -223,6 +604,27 @@ module Aws
         :checksum_mode,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def if_match = self[:if_match]
+        def if_modified_since = self[:if_modified_since]
+        def if_none_match = self[:if_none_match]
+        def if_unmodified_since = self[:if_unmodified_since]
+        def key = self[:key]
+        def range = self[:range]
+        def response_cache_control = self[:response_cache_control]
+        def response_content_disposition = self[:response_content_disposition]
+        def response_content_encoding = self[:response_content_encoding]
+        def response_content_language = self[:response_content_language]
+        def response_content_type = self[:response_content_type]
+        def response_expires = self[:response_expires]
+        def version_id = self[:version_id]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def request_payer = self[:request_payer]
+        def part_number = self[:part_number]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def checksum_mode = self[:checksum_mode]
       end
       class ListObjectVersionsOutput < Struct.new(
         :is_truncated, :key_marker, :version_id_marker, :next_key_marker, :next_version_id_marker,
@@ -230,12 +632,36 @@ module Aws
         :max_keys, :common_prefixes, :encoding_type, :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def is_truncated = self[:is_truncated]
+        def key_marker = self[:key_marker]
+        def version_id_marker = self[:version_id_marker]
+        def next_key_marker = self[:next_key_marker]
+        def next_version_id_marker = self[:next_version_id_marker]
+        def versions = self[:versions]
+        def delete_markers = self[:delete_markers]
+        def name = self[:name]
+        def prefix = self[:prefix]
+        def delimiter = self[:delimiter]
+        def max_keys = self[:max_keys]
+        def common_prefixes = self[:common_prefixes]
+        def encoding_type = self[:encoding_type]
+        def request_charged = self[:request_charged]
       end
       class ListObjectVersionsRequest < Struct.new(
         :bucket, :delimiter, :encoding_type, :key_marker, :max_keys,
         :prefix, :version_id_marker, :expected_bucket_owner, :request_payer, :optional_object_attributes,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def delimiter = self[:delimiter]
+        def encoding_type = self[:encoding_type]
+        def key_marker = self[:key_marker]
+        def max_keys = self[:max_keys]
+        def prefix = self[:prefix]
+        def version_id_marker = self[:version_id_marker]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def request_payer = self[:request_payer]
+        def optional_object_attributes = self[:optional_object_attributes]
       end
       class ListObjectsV2Output < Struct.new(
         :is_truncated, :contents, :name, :prefix, :delimiter,
@@ -243,6 +669,19 @@ module Aws
         :next_continuation_token, :start_after, :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def is_truncated = self[:is_truncated]
+        def contents = self[:contents]
+        def name = self[:name]
+        def prefix = self[:prefix]
+        def delimiter = self[:delimiter]
+        def max_keys = self[:max_keys]
+        def common_prefixes = self[:common_prefixes]
+        def encoding_type = self[:encoding_type]
+        def key_count = self[:key_count]
+        def continuation_token = self[:continuation_token]
+        def next_continuation_token = self[:next_continuation_token]
+        def start_after = self[:start_after]
+        def request_charged = self[:request_charged]
       end
       class ListObjectsV2Request < Struct.new(
         :bucket, :delimiter, :encoding_type, :max_keys, :prefix,
@@ -250,17 +689,42 @@ module Aws
         :optional_object_attributes,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def delimiter = self[:delimiter]
+        def encoding_type = self[:encoding_type]
+        def max_keys = self[:max_keys]
+        def prefix = self[:prefix]
+        def continuation_token = self[:continuation_token]
+        def fetch_owner = self[:fetch_owner]
+        def start_after = self[:start_after]
+        def request_payer = self[:request_payer]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def optional_object_attributes = self[:optional_object_attributes]
       end
       class Object < Struct.new(
         :key, :last_modified, :etag, :checksum_algorithm, :checksum_type,
         :size, :storage_class, :owner, :restore_status,
         keyword_init: true)
         include Aws::Structure
+        def key = self[:key]
+        def last_modified = self[:last_modified]
+        def etag = self[:etag]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def checksum_type = self[:checksum_type]
+        def size = self[:size]
+        def storage_class = self[:storage_class]
+        def owner = self[:owner]
+        def restore_status = self[:restore_status]
       end
       class ObjectIdentifier < Struct.new(
         :key, :version_id, :etag, :last_modified_time, :size,
         keyword_init: true)
         include Aws::Structure
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def etag = self[:etag]
+        def last_modified_time = self[:last_modified_time]
+        def size = self[:size]
       end
       class ObjectPart < Struct.new(
         :part_number, :size, :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme,
@@ -268,6 +732,18 @@ module Aws
         :checksum_xxhash3, :checksum_xxhash128,
         keyword_init: true)
         include Aws::Structure
+        def part_number = self[:part_number]
+        def size = self[:size]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
       end
       class ObjectVersion < Struct.new(
         :etag, :checksum_algorithm, :checksum_type, :size, :storage_class,
@@ -275,11 +751,24 @@ module Aws
         :restore_status,
         keyword_init: true)
         include Aws::Structure
+        def etag = self[:etag]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def checksum_type = self[:checksum_type]
+        def size = self[:size]
+        def storage_class = self[:storage_class]
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def is_latest = self[:is_latest]
+        def last_modified = self[:last_modified]
+        def owner = self[:owner]
+        def restore_status = self[:restore_status]
       end
       class Owner < Struct.new(
         :display_name, :id,
         keyword_init: true)
         include Aws::Structure
+        def display_name = self[:display_name]
+        def id = self[:id]
       end
       class PutObjectOutput < Struct.new(
         :expiration, :etag, :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme,
@@ -289,6 +778,28 @@ module Aws
         :size, :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def expiration = self[:expiration]
+        def etag = self[:etag]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def checksum_type = self[:checksum_type]
+        def server_side_encryption = self[:server_side_encryption]
+        def version_id = self[:version_id]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def ssekms_encryption_context = self[:ssekms_encryption_context]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def size = self[:size]
+        def request_charged = self[:request_charged]
       end
       class PutObjectRequest < Struct.new(
         :acl, :body, :bucket, :cache_control, :content_disposition,
@@ -303,38 +814,106 @@ module Aws
         :expected_bucket_owner,
         keyword_init: true)
         include Aws::Structure
+        def acl = self[:acl]
+        def body = self[:body]
+        def bucket = self[:bucket]
+        def cache_control = self[:cache_control]
+        def content_disposition = self[:content_disposition]
+        def content_encoding = self[:content_encoding]
+        def content_language = self[:content_language]
+        def content_length = self[:content_length]
+        def content_md5 = self[:content_md5]
+        def content_type = self[:content_type]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def expires = self[:expires]
+        def if_match = self[:if_match]
+        def if_none_match = self[:if_none_match]
+        def grant_full_control = self[:grant_full_control]
+        def grant_read = self[:grant_read]
+        def grant_read_acp = self[:grant_read_acp]
+        def grant_write_acp = self[:grant_write_acp]
+        def key = self[:key]
+        def write_offset_bytes = self[:write_offset_bytes]
+        def metadata = self[:metadata]
+        def server_side_encryption = self[:server_side_encryption]
+        def storage_class = self[:storage_class]
+        def website_redirect_location = self[:website_redirect_location]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def ssekms_encryption_context = self[:ssekms_encryption_context]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_payer = self[:request_payer]
+        def tagging = self[:tagging]
+        def object_lock_mode = self[:object_lock_mode]
+        def object_lock_retain_until_date = self[:object_lock_retain_until_date]
+        def object_lock_legal_hold_status = self[:object_lock_legal_hold_status]
+        def expected_bucket_owner = self[:expected_bucket_owner]
       end
       class PutObjectTaggingOutput < Struct.new(
         :version_id,
         keyword_init: true)
         include Aws::Structure
+        def version_id = self[:version_id]
       end
       class PutObjectTaggingRequest < Struct.new(
         :bucket, :key, :version_id, :content_md5, :checksum_algorithm,
         :tagging, :expected_bucket_owner, :request_payer,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def key = self[:key]
+        def version_id = self[:version_id]
+        def content_md5 = self[:content_md5]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def tagging = self[:tagging]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def request_payer = self[:request_payer]
       end
       class RestoreStatus < Struct.new(
         :is_restore_in_progress, :restore_expiry_date,
         keyword_init: true)
         include Aws::Structure
+        def is_restore_in_progress = self[:is_restore_in_progress]
+        def restore_expiry_date = self[:restore_expiry_date]
       end
       class Tag < Struct.new(
         :key, :value,
         keyword_init: true)
         include Aws::Structure
+        def key = self[:key]
+        def value = self[:value]
       end
       class Tagging < Struct.new(
         :tag_set,
         keyword_init: true)
         include Aws::Structure
+        def tag_set = self[:tag_set]
       end
       class UploadPartCopyOutput < Struct.new(
         :copy_source_version_id, :copy_part_result, :server_side_encryption, :sse_customer_algorithm, :sse_customer_key_md5,
         :ssekms_key_id, :bucket_key_enabled, :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def copy_source_version_id = self[:copy_source_version_id]
+        def copy_part_result = self[:copy_part_result]
+        def server_side_encryption = self[:server_side_encryption]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_charged = self[:request_charged]
       end
       class UploadPartCopyRequest < Struct.new(
         :bucket, :copy_source, :copy_source_if_match, :copy_source_if_modified_since, :copy_source_if_none_match,
@@ -343,6 +922,25 @@ module Aws
         :copy_source_sse_customer_key_md5, :request_payer, :expected_bucket_owner, :expected_source_bucket_owner,
         keyword_init: true)
         include Aws::Structure
+        def bucket = self[:bucket]
+        def copy_source = self[:copy_source]
+        def copy_source_if_match = self[:copy_source_if_match]
+        def copy_source_if_modified_since = self[:copy_source_if_modified_since]
+        def copy_source_if_none_match = self[:copy_source_if_none_match]
+        def copy_source_if_unmodified_since = self[:copy_source_if_unmodified_since]
+        def copy_source_range = self[:copy_source_range]
+        def key = self[:key]
+        def part_number = self[:part_number]
+        def upload_id = self[:upload_id]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def copy_source_sse_customer_algorithm = self[:copy_source_sse_customer_algorithm]
+        def copy_source_sse_customer_key = self[:copy_source_sse_customer_key]
+        def copy_source_sse_customer_key_md5 = self[:copy_source_sse_customer_key_md5]
+        def request_payer = self[:request_payer]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+        def expected_source_bucket_owner = self[:expected_source_bucket_owner]
       end
       class UploadPartOutput < Struct.new(
         :server_side_encryption, :etag, :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme,
@@ -351,6 +949,23 @@ module Aws
         :bucket_key_enabled, :request_charged,
         keyword_init: true)
         include Aws::Structure
+        def server_side_encryption = self[:server_side_encryption]
+        def etag = self[:etag]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def ssekms_key_id = self[:ssekms_key_id]
+        def bucket_key_enabled = self[:bucket_key_enabled]
+        def request_charged = self[:request_charged]
       end
       class UploadPartRequest < Struct.new(
         :body, :bucket, :content_length, :content_md5, :checksum_algorithm,
@@ -360,6 +975,85 @@ module Aws
         :sse_customer_key_md5, :request_payer, :expected_bucket_owner,
         keyword_init: true)
         include Aws::Structure
+        def body = self[:body]
+        def bucket = self[:bucket]
+        def content_length = self[:content_length]
+        def content_md5 = self[:content_md5]
+        def checksum_algorithm = self[:checksum_algorithm]
+        def checksum_crc32 = self[:checksum_crc32]
+        def checksum_crc32c = self[:checksum_crc32c]
+        def checksum_crc64nvme = self[:checksum_crc64nvme]
+        def checksum_sha1 = self[:checksum_sha1]
+        def checksum_sha256 = self[:checksum_sha256]
+        def checksum_sha512 = self[:checksum_sha512]
+        def checksum_md5 = self[:checksum_md5]
+        def checksum_xxhash64 = self[:checksum_xxhash64]
+        def checksum_xxhash3 = self[:checksum_xxhash3]
+        def checksum_xxhash128 = self[:checksum_xxhash128]
+        def key = self[:key]
+        def part_number = self[:part_number]
+        def upload_id = self[:upload_id]
+        def sse_customer_algorithm = self[:sse_customer_algorithm]
+        def sse_customer_key = self[:sse_customer_key]
+        def sse_customer_key_md5 = self[:sse_customer_key_md5]
+        def request_payer = self[:request_payer]
+        def expected_bucket_owner = self[:expected_bucket_owner]
+      end
+      def self.accepts?(name, value)
+        case name
+        when :AbortMultipartUploadOutput then value.is_a?(AbortMultipartUploadOutput)
+        when :AbortMultipartUploadRequest then value.is_a?(AbortMultipartUploadRequest)
+        when :Checksum then value.is_a?(Checksum)
+        when :CommonPrefix then value.is_a?(CommonPrefix)
+        when :CompleteMultipartUploadOutput then value.is_a?(CompleteMultipartUploadOutput)
+        when :CompleteMultipartUploadRequest then value.is_a?(CompleteMultipartUploadRequest)
+        when :CompletedMultipartUpload then value.is_a?(CompletedMultipartUpload)
+        when :CompletedPart then value.is_a?(CompletedPart)
+        when :CopyObjectOutput then value.is_a?(CopyObjectOutput)
+        when :CopyObjectRequest then value.is_a?(CopyObjectRequest)
+        when :CopyObjectResult then value.is_a?(CopyObjectResult)
+        when :CopyPartResult then value.is_a?(CopyPartResult)
+        when :CreateMultipartUploadOutput then value.is_a?(CreateMultipartUploadOutput)
+        when :CreateMultipartUploadRequest then value.is_a?(CreateMultipartUploadRequest)
+        when :Delete then value.is_a?(Delete)
+        when :DeleteMarkerEntry then value.is_a?(DeleteMarkerEntry)
+        when :DeleteObjectOutput then value.is_a?(DeleteObjectOutput)
+        when :DeleteObjectRequest then value.is_a?(DeleteObjectRequest)
+        when :DeleteObjectsOutput then value.is_a?(DeleteObjectsOutput)
+        when :DeleteObjectsRequest then value.is_a?(DeleteObjectsRequest)
+        when :DeletedObject then value.is_a?(DeletedObject)
+        when :Error then value.is_a?(Error)
+        when :GetObjectAttributesOutput then value.is_a?(GetObjectAttributesOutput)
+        when :GetObjectAttributesParts then value.is_a?(GetObjectAttributesParts)
+        when :GetObjectAttributesRequest then value.is_a?(GetObjectAttributesRequest)
+        when :GetObjectOutput then value.is_a?(GetObjectOutput)
+        when :GetObjectRequest then value.is_a?(GetObjectRequest)
+        when :GetObjectTaggingOutput then value.is_a?(GetObjectTaggingOutput)
+        when :GetObjectTaggingRequest then value.is_a?(GetObjectTaggingRequest)
+        when :HeadObjectOutput then value.is_a?(HeadObjectOutput)
+        when :HeadObjectRequest then value.is_a?(HeadObjectRequest)
+        when :ListObjectVersionsOutput then value.is_a?(ListObjectVersionsOutput)
+        when :ListObjectVersionsRequest then value.is_a?(ListObjectVersionsRequest)
+        when :ListObjectsV2Output then value.is_a?(ListObjectsV2Output)
+        when :ListObjectsV2Request then value.is_a?(ListObjectsV2Request)
+        when :Object then value.is_a?(Object)
+        when :ObjectIdentifier then value.is_a?(ObjectIdentifier)
+        when :ObjectPart then value.is_a?(ObjectPart)
+        when :ObjectVersion then value.is_a?(ObjectVersion)
+        when :Owner then value.is_a?(Owner)
+        when :PutObjectOutput then value.is_a?(PutObjectOutput)
+        when :PutObjectRequest then value.is_a?(PutObjectRequest)
+        when :PutObjectTaggingOutput then value.is_a?(PutObjectTaggingOutput)
+        when :PutObjectTaggingRequest then value.is_a?(PutObjectTaggingRequest)
+        when :RestoreStatus then value.is_a?(RestoreStatus)
+        when :Tag then value.is_a?(Tag)
+        when :Tagging then value.is_a?(Tagging)
+        when :UploadPartCopyOutput then value.is_a?(UploadPartCopyOutput)
+        when :UploadPartCopyRequest then value.is_a?(UploadPartCopyRequest)
+        when :UploadPartOutput then value.is_a?(UploadPartOutput)
+        when :UploadPartRequest then value.is_a?(UploadPartRequest)
+        else false
+        end
       end
       def self.build(name, values)
         case name
@@ -424,6 +1118,7 @@ module Aws
       class AmbiguousGrantByEmailAddress < ServiceError; end
       class AnnotationLimitExceeded < ServiceError; end
       class AnnotationNameTooLong < ServiceError; end
+      class AuthFailure < ServiceError; end
       class AuthorizationHeaderMalformed < ServiceError; end
       class BadDigest < ServiceError; end
       class BadRequest < ServiceError; end
@@ -767,6 +1462,7 @@ module Aws
       class InvalidRequest < ServiceError; end
       class InvalidSOAPRequest < ServiceError; end
       class InvalidSecurity < ServiceError; end
+      class InvalidSignatureException < ServiceError; end
       class InvalidStorageClass < ServiceError; end
       class InvalidTag < ServiceError; end
       class InvalidTargetBucketForLogging < ServiceError; end
@@ -809,6 +1505,8 @@ module Aws
       class ProvisionedThroughputExceededException < ServiceError; end
       class Redirect < ServiceError; end
       class RequestEntityTooLarge < ServiceError; end
+      class RequestExpired < ServiceError; end
+      class RequestInTheFuture < ServiceError; end
       class RequestIsNotMultiPartContent < ServiceError; end
       class RequestLimitExceeded < ServiceError; end
       class RequestThrottled < ServiceError; end
@@ -836,423 +1534,427 @@ module Aws
       class UserKeyMustBeSpecified < ServiceError; end
       def self.build(code, message, context)
         case code
-        when "AccessDenied" then AccessDenied.new(code, message, context)
-        when "AccountProblem" then AccountProblem.new(code, message, context)
-        when "AllAccessDisabled" then AllAccessDisabled.new(code, message, context)
-        when "AmbiguousGrantByEmailAddress" then AmbiguousGrantByEmailAddress.new(code, message, context)
-        when "AnnotationLimitExceeded" then AnnotationLimitExceeded.new(code, message, context)
-        when "AnnotationNameTooLong" then AnnotationNameTooLong.new(code, message, context)
-        when "AuthorizationHeaderMalformed" then AuthorizationHeaderMalformed.new(code, message, context)
-        when "BadDigest" then BadDigest.new(code, message, context)
-        when "BadRequest" then BadRequest.new(code, message, context)
-        when "BandwidthLimitExceeded" then BandwidthLimitExceeded.new(code, message, context)
-        when "BucketAlreadyExists" then BucketAlreadyExists.new(code, message, context)
-        when "BucketAlreadyOwnedByYou" then BucketAlreadyOwnedByYou.new(code, message, context)
-        when "BucketNotEmpty" then BucketNotEmpty.new(code, message, context)
-        when "CRC32CheckFailed" then CRC32CheckFailed.new(code, message, context)
-        when "ConditionalRequestConflict" then ConditionalRequestConflict.new(code, message, context)
-        when "CredentialsNotSupported" then CredentialsNotSupported.new(code, message, context)
-        when "CrossLocationLoggingProhibited" then CrossLocationLoggingProhibited.new(code, message, context)
-        when "EC2ThrottledException" then EC2ThrottledException.new(code, message, context)
-        when "EncryptionTypeMismatch" then EncryptionTypeMismatch.new(code, message, context)
-        when "EntityTooLarge" then EntityTooLarge.new(code, message, context)
-        when "EntityTooSmall" then EntityTooSmall.new(code, message, context)
-        when "ExpiredToken" then ExpiredToken.new(code, message, context)
-        when "Forbidden" then Forbidden.new(code, message, context)
-        when "Http300Error" then Http300Error.new(code, message, context)
-        when "Http301Error" then Http301Error.new(code, message, context)
-        when "Http302Error" then Http302Error.new(code, message, context)
-        when "Http303Error" then Http303Error.new(code, message, context)
-        when "Http304Error" then Http304Error.new(code, message, context)
-        when "Http305Error" then Http305Error.new(code, message, context)
-        when "Http306Error" then Http306Error.new(code, message, context)
-        when "Http307Error" then Http307Error.new(code, message, context)
-        when "Http308Error" then Http308Error.new(code, message, context)
-        when "Http309Error" then Http309Error.new(code, message, context)
-        when "Http310Error" then Http310Error.new(code, message, context)
-        when "Http311Error" then Http311Error.new(code, message, context)
-        when "Http312Error" then Http312Error.new(code, message, context)
-        when "Http313Error" then Http313Error.new(code, message, context)
-        when "Http314Error" then Http314Error.new(code, message, context)
-        when "Http315Error" then Http315Error.new(code, message, context)
-        when "Http316Error" then Http316Error.new(code, message, context)
-        when "Http317Error" then Http317Error.new(code, message, context)
-        when "Http318Error" then Http318Error.new(code, message, context)
-        when "Http319Error" then Http319Error.new(code, message, context)
-        when "Http320Error" then Http320Error.new(code, message, context)
-        when "Http321Error" then Http321Error.new(code, message, context)
-        when "Http322Error" then Http322Error.new(code, message, context)
-        when "Http323Error" then Http323Error.new(code, message, context)
-        when "Http324Error" then Http324Error.new(code, message, context)
-        when "Http325Error" then Http325Error.new(code, message, context)
-        when "Http326Error" then Http326Error.new(code, message, context)
-        when "Http327Error" then Http327Error.new(code, message, context)
-        when "Http328Error" then Http328Error.new(code, message, context)
-        when "Http329Error" then Http329Error.new(code, message, context)
-        when "Http330Error" then Http330Error.new(code, message, context)
-        when "Http331Error" then Http331Error.new(code, message, context)
-        when "Http332Error" then Http332Error.new(code, message, context)
-        when "Http333Error" then Http333Error.new(code, message, context)
-        when "Http334Error" then Http334Error.new(code, message, context)
-        when "Http335Error" then Http335Error.new(code, message, context)
-        when "Http336Error" then Http336Error.new(code, message, context)
-        when "Http337Error" then Http337Error.new(code, message, context)
-        when "Http338Error" then Http338Error.new(code, message, context)
-        when "Http339Error" then Http339Error.new(code, message, context)
-        when "Http340Error" then Http340Error.new(code, message, context)
-        when "Http341Error" then Http341Error.new(code, message, context)
-        when "Http342Error" then Http342Error.new(code, message, context)
-        when "Http343Error" then Http343Error.new(code, message, context)
-        when "Http344Error" then Http344Error.new(code, message, context)
-        when "Http345Error" then Http345Error.new(code, message, context)
-        when "Http346Error" then Http346Error.new(code, message, context)
-        when "Http347Error" then Http347Error.new(code, message, context)
-        when "Http348Error" then Http348Error.new(code, message, context)
-        when "Http349Error" then Http349Error.new(code, message, context)
-        when "Http350Error" then Http350Error.new(code, message, context)
-        when "Http351Error" then Http351Error.new(code, message, context)
-        when "Http352Error" then Http352Error.new(code, message, context)
-        when "Http353Error" then Http353Error.new(code, message, context)
-        when "Http354Error" then Http354Error.new(code, message, context)
-        when "Http355Error" then Http355Error.new(code, message, context)
-        when "Http356Error" then Http356Error.new(code, message, context)
-        when "Http357Error" then Http357Error.new(code, message, context)
-        when "Http358Error" then Http358Error.new(code, message, context)
-        when "Http359Error" then Http359Error.new(code, message, context)
-        when "Http360Error" then Http360Error.new(code, message, context)
-        when "Http361Error" then Http361Error.new(code, message, context)
-        when "Http362Error" then Http362Error.new(code, message, context)
-        when "Http363Error" then Http363Error.new(code, message, context)
-        when "Http364Error" then Http364Error.new(code, message, context)
-        when "Http365Error" then Http365Error.new(code, message, context)
-        when "Http366Error" then Http366Error.new(code, message, context)
-        when "Http367Error" then Http367Error.new(code, message, context)
-        when "Http368Error" then Http368Error.new(code, message, context)
-        when "Http369Error" then Http369Error.new(code, message, context)
-        when "Http370Error" then Http370Error.new(code, message, context)
-        when "Http371Error" then Http371Error.new(code, message, context)
-        when "Http372Error" then Http372Error.new(code, message, context)
-        when "Http373Error" then Http373Error.new(code, message, context)
-        when "Http374Error" then Http374Error.new(code, message, context)
-        when "Http375Error" then Http375Error.new(code, message, context)
-        when "Http376Error" then Http376Error.new(code, message, context)
-        when "Http377Error" then Http377Error.new(code, message, context)
-        when "Http378Error" then Http378Error.new(code, message, context)
-        when "Http379Error" then Http379Error.new(code, message, context)
-        when "Http380Error" then Http380Error.new(code, message, context)
-        when "Http381Error" then Http381Error.new(code, message, context)
-        when "Http382Error" then Http382Error.new(code, message, context)
-        when "Http383Error" then Http383Error.new(code, message, context)
-        when "Http384Error" then Http384Error.new(code, message, context)
-        when "Http385Error" then Http385Error.new(code, message, context)
-        when "Http386Error" then Http386Error.new(code, message, context)
-        when "Http387Error" then Http387Error.new(code, message, context)
-        when "Http388Error" then Http388Error.new(code, message, context)
-        when "Http389Error" then Http389Error.new(code, message, context)
-        when "Http390Error" then Http390Error.new(code, message, context)
-        when "Http391Error" then Http391Error.new(code, message, context)
-        when "Http392Error" then Http392Error.new(code, message, context)
-        when "Http393Error" then Http393Error.new(code, message, context)
-        when "Http394Error" then Http394Error.new(code, message, context)
-        when "Http395Error" then Http395Error.new(code, message, context)
-        when "Http396Error" then Http396Error.new(code, message, context)
-        when "Http397Error" then Http397Error.new(code, message, context)
-        when "Http398Error" then Http398Error.new(code, message, context)
-        when "Http399Error" then Http399Error.new(code, message, context)
-        when "Http400Error" then Http400Error.new(code, message, context)
-        when "Http401Error" then Http401Error.new(code, message, context)
-        when "Http402Error" then Http402Error.new(code, message, context)
-        when "Http403Error" then Http403Error.new(code, message, context)
-        when "Http404Error" then Http404Error.new(code, message, context)
-        when "Http405Error" then Http405Error.new(code, message, context)
-        when "Http406Error" then Http406Error.new(code, message, context)
-        when "Http407Error" then Http407Error.new(code, message, context)
-        when "Http408Error" then Http408Error.new(code, message, context)
-        when "Http409Error" then Http409Error.new(code, message, context)
-        when "Http410Error" then Http410Error.new(code, message, context)
-        when "Http411Error" then Http411Error.new(code, message, context)
-        when "Http412Error" then Http412Error.new(code, message, context)
-        when "Http413Error" then Http413Error.new(code, message, context)
-        when "Http414Error" then Http414Error.new(code, message, context)
-        when "Http415Error" then Http415Error.new(code, message, context)
-        when "Http416Error" then Http416Error.new(code, message, context)
-        when "Http417Error" then Http417Error.new(code, message, context)
-        when "Http418Error" then Http418Error.new(code, message, context)
-        when "Http419Error" then Http419Error.new(code, message, context)
-        when "Http420Error" then Http420Error.new(code, message, context)
-        when "Http421Error" then Http421Error.new(code, message, context)
-        when "Http422Error" then Http422Error.new(code, message, context)
-        when "Http423Error" then Http423Error.new(code, message, context)
-        when "Http424Error" then Http424Error.new(code, message, context)
-        when "Http425Error" then Http425Error.new(code, message, context)
-        when "Http426Error" then Http426Error.new(code, message, context)
-        when "Http427Error" then Http427Error.new(code, message, context)
-        when "Http428Error" then Http428Error.new(code, message, context)
-        when "Http429Error" then Http429Error.new(code, message, context)
-        when "Http430Error" then Http430Error.new(code, message, context)
-        when "Http431Error" then Http431Error.new(code, message, context)
-        when "Http432Error" then Http432Error.new(code, message, context)
-        when "Http433Error" then Http433Error.new(code, message, context)
-        when "Http434Error" then Http434Error.new(code, message, context)
-        when "Http435Error" then Http435Error.new(code, message, context)
-        when "Http436Error" then Http436Error.new(code, message, context)
-        when "Http437Error" then Http437Error.new(code, message, context)
-        when "Http438Error" then Http438Error.new(code, message, context)
-        when "Http439Error" then Http439Error.new(code, message, context)
-        when "Http440Error" then Http440Error.new(code, message, context)
-        when "Http441Error" then Http441Error.new(code, message, context)
-        when "Http442Error" then Http442Error.new(code, message, context)
-        when "Http443Error" then Http443Error.new(code, message, context)
-        when "Http444Error" then Http444Error.new(code, message, context)
-        when "Http445Error" then Http445Error.new(code, message, context)
-        when "Http446Error" then Http446Error.new(code, message, context)
-        when "Http447Error" then Http447Error.new(code, message, context)
-        when "Http448Error" then Http448Error.new(code, message, context)
-        when "Http449Error" then Http449Error.new(code, message, context)
-        when "Http450Error" then Http450Error.new(code, message, context)
-        when "Http451Error" then Http451Error.new(code, message, context)
-        when "Http452Error" then Http452Error.new(code, message, context)
-        when "Http453Error" then Http453Error.new(code, message, context)
-        when "Http454Error" then Http454Error.new(code, message, context)
-        when "Http455Error" then Http455Error.new(code, message, context)
-        when "Http456Error" then Http456Error.new(code, message, context)
-        when "Http457Error" then Http457Error.new(code, message, context)
-        when "Http458Error" then Http458Error.new(code, message, context)
-        when "Http459Error" then Http459Error.new(code, message, context)
-        when "Http460Error" then Http460Error.new(code, message, context)
-        when "Http461Error" then Http461Error.new(code, message, context)
-        when "Http462Error" then Http462Error.new(code, message, context)
-        when "Http463Error" then Http463Error.new(code, message, context)
-        when "Http464Error" then Http464Error.new(code, message, context)
-        when "Http465Error" then Http465Error.new(code, message, context)
-        when "Http466Error" then Http466Error.new(code, message, context)
-        when "Http467Error" then Http467Error.new(code, message, context)
-        when "Http468Error" then Http468Error.new(code, message, context)
-        when "Http469Error" then Http469Error.new(code, message, context)
-        when "Http470Error" then Http470Error.new(code, message, context)
-        when "Http471Error" then Http471Error.new(code, message, context)
-        when "Http472Error" then Http472Error.new(code, message, context)
-        when "Http473Error" then Http473Error.new(code, message, context)
-        when "Http474Error" then Http474Error.new(code, message, context)
-        when "Http475Error" then Http475Error.new(code, message, context)
-        when "Http476Error" then Http476Error.new(code, message, context)
-        when "Http477Error" then Http477Error.new(code, message, context)
-        when "Http478Error" then Http478Error.new(code, message, context)
-        when "Http479Error" then Http479Error.new(code, message, context)
-        when "Http480Error" then Http480Error.new(code, message, context)
-        when "Http481Error" then Http481Error.new(code, message, context)
-        when "Http482Error" then Http482Error.new(code, message, context)
-        when "Http483Error" then Http483Error.new(code, message, context)
-        when "Http484Error" then Http484Error.new(code, message, context)
-        when "Http485Error" then Http485Error.new(code, message, context)
-        when "Http486Error" then Http486Error.new(code, message, context)
-        when "Http487Error" then Http487Error.new(code, message, context)
-        when "Http488Error" then Http488Error.new(code, message, context)
-        when "Http489Error" then Http489Error.new(code, message, context)
-        when "Http490Error" then Http490Error.new(code, message, context)
-        when "Http491Error" then Http491Error.new(code, message, context)
-        when "Http492Error" then Http492Error.new(code, message, context)
-        when "Http493Error" then Http493Error.new(code, message, context)
-        when "Http494Error" then Http494Error.new(code, message, context)
-        when "Http495Error" then Http495Error.new(code, message, context)
-        when "Http496Error" then Http496Error.new(code, message, context)
-        when "Http497Error" then Http497Error.new(code, message, context)
-        when "Http498Error" then Http498Error.new(code, message, context)
-        when "Http499Error" then Http499Error.new(code, message, context)
-        when "Http500Error" then Http500Error.new(code, message, context)
-        when "Http501Error" then Http501Error.new(code, message, context)
-        when "Http502Error" then Http502Error.new(code, message, context)
-        when "Http503Error" then Http503Error.new(code, message, context)
-        when "Http504Error" then Http504Error.new(code, message, context)
-        when "Http505Error" then Http505Error.new(code, message, context)
-        when "Http506Error" then Http506Error.new(code, message, context)
-        when "Http507Error" then Http507Error.new(code, message, context)
-        when "Http508Error" then Http508Error.new(code, message, context)
-        when "Http509Error" then Http509Error.new(code, message, context)
-        when "Http510Error" then Http510Error.new(code, message, context)
-        when "Http511Error" then Http511Error.new(code, message, context)
-        when "Http512Error" then Http512Error.new(code, message, context)
-        when "Http513Error" then Http513Error.new(code, message, context)
-        when "Http514Error" then Http514Error.new(code, message, context)
-        when "Http515Error" then Http515Error.new(code, message, context)
-        when "Http516Error" then Http516Error.new(code, message, context)
-        when "Http517Error" then Http517Error.new(code, message, context)
-        when "Http518Error" then Http518Error.new(code, message, context)
-        when "Http519Error" then Http519Error.new(code, message, context)
-        when "Http520Error" then Http520Error.new(code, message, context)
-        when "Http521Error" then Http521Error.new(code, message, context)
-        when "Http522Error" then Http522Error.new(code, message, context)
-        when "Http523Error" then Http523Error.new(code, message, context)
-        when "Http524Error" then Http524Error.new(code, message, context)
-        when "Http525Error" then Http525Error.new(code, message, context)
-        when "Http526Error" then Http526Error.new(code, message, context)
-        when "Http527Error" then Http527Error.new(code, message, context)
-        when "Http528Error" then Http528Error.new(code, message, context)
-        when "Http529Error" then Http529Error.new(code, message, context)
-        when "Http530Error" then Http530Error.new(code, message, context)
-        when "Http531Error" then Http531Error.new(code, message, context)
-        when "Http532Error" then Http532Error.new(code, message, context)
-        when "Http533Error" then Http533Error.new(code, message, context)
-        when "Http534Error" then Http534Error.new(code, message, context)
-        when "Http535Error" then Http535Error.new(code, message, context)
-        when "Http536Error" then Http536Error.new(code, message, context)
-        when "Http537Error" then Http537Error.new(code, message, context)
-        when "Http538Error" then Http538Error.new(code, message, context)
-        when "Http539Error" then Http539Error.new(code, message, context)
-        when "Http540Error" then Http540Error.new(code, message, context)
-        when "Http541Error" then Http541Error.new(code, message, context)
-        when "Http542Error" then Http542Error.new(code, message, context)
-        when "Http543Error" then Http543Error.new(code, message, context)
-        when "Http544Error" then Http544Error.new(code, message, context)
-        when "Http545Error" then Http545Error.new(code, message, context)
-        when "Http546Error" then Http546Error.new(code, message, context)
-        when "Http547Error" then Http547Error.new(code, message, context)
-        when "Http548Error" then Http548Error.new(code, message, context)
-        when "Http549Error" then Http549Error.new(code, message, context)
-        when "Http550Error" then Http550Error.new(code, message, context)
-        when "Http551Error" then Http551Error.new(code, message, context)
-        when "Http552Error" then Http552Error.new(code, message, context)
-        when "Http553Error" then Http553Error.new(code, message, context)
-        when "Http554Error" then Http554Error.new(code, message, context)
-        when "Http555Error" then Http555Error.new(code, message, context)
-        when "Http556Error" then Http556Error.new(code, message, context)
-        when "Http557Error" then Http557Error.new(code, message, context)
-        when "Http558Error" then Http558Error.new(code, message, context)
-        when "Http559Error" then Http559Error.new(code, message, context)
-        when "Http560Error" then Http560Error.new(code, message, context)
-        when "Http561Error" then Http561Error.new(code, message, context)
-        when "Http562Error" then Http562Error.new(code, message, context)
-        when "Http563Error" then Http563Error.new(code, message, context)
-        when "Http564Error" then Http564Error.new(code, message, context)
-        when "Http565Error" then Http565Error.new(code, message, context)
-        when "Http566Error" then Http566Error.new(code, message, context)
-        when "Http567Error" then Http567Error.new(code, message, context)
-        when "Http568Error" then Http568Error.new(code, message, context)
-        when "Http569Error" then Http569Error.new(code, message, context)
-        when "Http570Error" then Http570Error.new(code, message, context)
-        when "Http571Error" then Http571Error.new(code, message, context)
-        when "Http572Error" then Http572Error.new(code, message, context)
-        when "Http573Error" then Http573Error.new(code, message, context)
-        when "Http574Error" then Http574Error.new(code, message, context)
-        when "Http575Error" then Http575Error.new(code, message, context)
-        when "Http576Error" then Http576Error.new(code, message, context)
-        when "Http577Error" then Http577Error.new(code, message, context)
-        when "Http578Error" then Http578Error.new(code, message, context)
-        when "Http579Error" then Http579Error.new(code, message, context)
-        when "Http580Error" then Http580Error.new(code, message, context)
-        when "Http581Error" then Http581Error.new(code, message, context)
-        when "Http582Error" then Http582Error.new(code, message, context)
-        when "Http583Error" then Http583Error.new(code, message, context)
-        when "Http584Error" then Http584Error.new(code, message, context)
-        when "Http585Error" then Http585Error.new(code, message, context)
-        when "Http586Error" then Http586Error.new(code, message, context)
-        when "Http587Error" then Http587Error.new(code, message, context)
-        when "Http588Error" then Http588Error.new(code, message, context)
-        when "Http589Error" then Http589Error.new(code, message, context)
-        when "Http590Error" then Http590Error.new(code, message, context)
-        when "Http591Error" then Http591Error.new(code, message, context)
-        when "Http592Error" then Http592Error.new(code, message, context)
-        when "Http593Error" then Http593Error.new(code, message, context)
-        when "Http594Error" then Http594Error.new(code, message, context)
-        when "Http595Error" then Http595Error.new(code, message, context)
-        when "Http596Error" then Http596Error.new(code, message, context)
-        when "Http597Error" then Http597Error.new(code, message, context)
-        when "Http598Error" then Http598Error.new(code, message, context)
-        when "Http599Error" then Http599Error.new(code, message, context)
-        when "IDPCommunicationError" then IDPCommunicationError.new(code, message, context)
-        when "IdempotencyParameterMismatch" then IdempotencyParameterMismatch.new(code, message, context)
-        when "IllegalVersioningConfigurationException" then IllegalVersioningConfigurationException.new(code, message, context)
-        when "IncompleteBody" then IncompleteBody.new(code, message, context)
-        when "IncorrectNumberOfFilesInPostRequest" then IncorrectNumberOfFilesInPostRequest.new(code, message, context)
-        when "InlineDataTooLarge" then InlineDataTooLarge.new(code, message, context)
-        when "InternalError" then InternalError.new(code, message, context)
-        when "InvalidAccessKeyId" then InvalidAccessKeyId.new(code, message, context)
-        when "InvalidAddressingHeader" then InvalidAddressingHeader.new(code, message, context)
-        when "InvalidAnnotationName" then InvalidAnnotationName.new(code, message, context)
-        when "InvalidArgument" then InvalidArgument.new(code, message, context)
-        when "InvalidBucketName" then InvalidBucketName.new(code, message, context)
-        when "InvalidBucketState" then InvalidBucketState.new(code, message, context)
-        when "InvalidDigest" then InvalidDigest.new(code, message, context)
-        when "InvalidEncryptionAlgorithmError" then InvalidEncryptionAlgorithmError.new(code, message, context)
-        when "InvalidLocationConstraint" then InvalidLocationConstraint.new(code, message, context)
-        when "InvalidObjectState" then InvalidObjectState.new(code, message, context)
-        when "InvalidPart" then InvalidPart.new(code, message, context)
-        when "InvalidPartOrder" then InvalidPartOrder.new(code, message, context)
-        when "InvalidPayer" then InvalidPayer.new(code, message, context)
-        when "InvalidPolicyDocument" then InvalidPolicyDocument.new(code, message, context)
-        when "InvalidPrefix" then InvalidPrefix.new(code, message, context)
-        when "InvalidRange" then InvalidRange.new(code, message, context)
-        when "InvalidRequest" then InvalidRequest.new(code, message, context)
-        when "InvalidSOAPRequest" then InvalidSOAPRequest.new(code, message, context)
-        when "InvalidSecurity" then InvalidSecurity.new(code, message, context)
-        when "InvalidStorageClass" then InvalidStorageClass.new(code, message, context)
-        when "InvalidTag" then InvalidTag.new(code, message, context)
-        when "InvalidTargetBucketForLogging" then InvalidTargetBucketForLogging.new(code, message, context)
-        when "InvalidToken" then InvalidToken.new(code, message, context)
-        when "InvalidURI" then InvalidURI.new(code, message, context)
-        when "InvalidWriteOffset" then InvalidWriteOffset.new(code, message, context)
-        when "KeyTooLongError" then KeyTooLongError.new(code, message, context)
-        when "LimitExceededException" then LimitExceededException.new(code, message, context)
-        when "MalformedACLError" then MalformedACLError.new(code, message, context)
-        when "MalformedPOSTRequest" then MalformedPOSTRequest.new(code, message, context)
-        when "MalformedXML" then MalformedXML.new(code, message, context)
-        when "MaxMessageLengthExceeded" then MaxMessageLengthExceeded.new(code, message, context)
-        when "MaxPostPreDataLengthExceededError" then MaxPostPreDataLengthExceededError.new(code, message, context)
-        when "MetadataTooLarge" then MetadataTooLarge.new(code, message, context)
-        when "MethodNotAllowed" then MethodNotAllowed.new(code, message, context)
-        when "MissingAttachment" then MissingAttachment.new(code, message, context)
-        when "MissingContentLength" then MissingContentLength.new(code, message, context)
-        when "MissingRequestBodyError" then MissingRequestBodyError.new(code, message, context)
-        when "MissingSecurityElement" then MissingSecurityElement.new(code, message, context)
-        when "MissingSecurityHeader" then MissingSecurityHeader.new(code, message, context)
-        when "MovedTemporarily" then MovedTemporarily.new(code, message, context)
-        when "NoLoggingStatusForKey" then NoLoggingStatusForKey.new(code, message, context)
-        when "NoSuchAnnotation" then NoSuchAnnotation.new(code, message, context)
-        when "NoSuchBucket" then NoSuchBucket.new(code, message, context)
-        when "NoSuchBucketPolicy" then NoSuchBucketPolicy.new(code, message, context)
-        when "NoSuchKey" then NoSuchKey.new(code, message, context)
-        when "NoSuchLifecycleConfiguration" then NoSuchLifecycleConfiguration.new(code, message, context)
-        when "NoSuchUpload" then NoSuchUpload.new(code, message, context)
-        when "NoSuchVersion" then NoSuchVersion.new(code, message, context)
-        when "NotFound" then NotFound.new(code, message, context)
-        when "NotImplemented" then NotImplemented.new(code, message, context)
-        when "NotModified" then NotModified.new(code, message, context)
-        when "NotSignedUp" then NotSignedUp.new(code, message, context)
-        when "ObjectAlreadyInActiveTierError" then ObjectAlreadyInActiveTierError.new(code, message, context)
-        when "ObjectNotInActiveTierError" then ObjectNotInActiveTierError.new(code, message, context)
-        when "OperationAborted" then OperationAborted.new(code, message, context)
-        when "PermanentRedirect" then PermanentRedirect.new(code, message, context)
-        when "PreconditionFailed" then PreconditionFailed.new(code, message, context)
-        when "PriorRequestNotComplete" then PriorRequestNotComplete.new(code, message, context)
-        when "ProvisionedThroughputExceededException" then ProvisionedThroughputExceededException.new(code, message, context)
-        when "Redirect" then Redirect.new(code, message, context)
-        when "RequestEntityTooLarge" then RequestEntityTooLarge.new(code, message, context)
-        when "RequestIsNotMultiPartContent" then RequestIsNotMultiPartContent.new(code, message, context)
-        when "RequestLimitExceeded" then RequestLimitExceeded.new(code, message, context)
-        when "RequestThrottled" then RequestThrottled.new(code, message, context)
-        when "RequestThrottledException" then RequestThrottledException.new(code, message, context)
-        when "RequestTimeTooSkewed" then RequestTimeTooSkewed.new(code, message, context)
-        when "RequestTimeout" then RequestTimeout.new(code, message, context)
-        when "RequestTimeoutException" then RequestTimeoutException.new(code, message, context)
-        when "RequestTorrentOfBucketError" then RequestTorrentOfBucketError.new(code, message, context)
-        when "RestoreAlreadyInProgress" then RestoreAlreadyInProgress.new(code, message, context)
-        when "ServiceUnavailable" then ServiceUnavailable.new(code, message, context)
-        when "SignatureDoesNotMatch" then SignatureDoesNotMatch.new(code, message, context)
-        when "SlowDown" then SlowDown.new(code, message, context)
-        when "TemporaryRedirect" then TemporaryRedirect.new(code, message, context)
-        when "ThrottledException" then ThrottledException.new(code, message, context)
-        when "Throttling" then Throttling.new(code, message, context)
-        when "ThrottlingException" then ThrottlingException.new(code, message, context)
-        when "TokenRefreshRequired" then TokenRefreshRequired.new(code, message, context)
-        when "TooManyBuckets" then TooManyBuckets.new(code, message, context)
-        when "TooManyParts" then TooManyParts.new(code, message, context)
-        when "TooManyRequestsException" then TooManyRequestsException.new(code, message, context)
-        when "TransactionInProgressException" then TransactionInProgressException.new(code, message, context)
-        when "UnexpectedContent" then UnexpectedContent.new(code, message, context)
-        when "UnresolvableGrantByEmailAddress" then UnresolvableGrantByEmailAddress.new(code, message, context)
-        when "UnsupportedMediaType" then UnsupportedMediaType.new(code, message, context)
-        when "UserKeyMustBeSpecified" then UserKeyMustBeSpecified.new(code, message, context)
-        else ServiceError.new(code, message, context)
+        when "AccessDenied" then AccessDenied.new(context, message)
+        when "AccountProblem" then AccountProblem.new(context, message)
+        when "AllAccessDisabled" then AllAccessDisabled.new(context, message)
+        when "AmbiguousGrantByEmailAddress" then AmbiguousGrantByEmailAddress.new(context, message)
+        when "AnnotationLimitExceeded" then AnnotationLimitExceeded.new(context, message)
+        when "AnnotationNameTooLong" then AnnotationNameTooLong.new(context, message)
+        when "AuthFailure" then AuthFailure.new(context, message)
+        when "AuthorizationHeaderMalformed" then AuthorizationHeaderMalformed.new(context, message)
+        when "BadDigest" then BadDigest.new(context, message)
+        when "BadRequest" then BadRequest.new(context, message)
+        when "BandwidthLimitExceeded" then BandwidthLimitExceeded.new(context, message)
+        when "BucketAlreadyExists" then BucketAlreadyExists.new(context, message)
+        when "BucketAlreadyOwnedByYou" then BucketAlreadyOwnedByYou.new(context, message)
+        when "BucketNotEmpty" then BucketNotEmpty.new(context, message)
+        when "CRC32CheckFailed" then CRC32CheckFailed.new(context, message)
+        when "ConditionalRequestConflict" then ConditionalRequestConflict.new(context, message)
+        when "CredentialsNotSupported" then CredentialsNotSupported.new(context, message)
+        when "CrossLocationLoggingProhibited" then CrossLocationLoggingProhibited.new(context, message)
+        when "EC2ThrottledException" then EC2ThrottledException.new(context, message)
+        when "EncryptionTypeMismatch" then EncryptionTypeMismatch.new(context, message)
+        when "EntityTooLarge" then EntityTooLarge.new(context, message)
+        when "EntityTooSmall" then EntityTooSmall.new(context, message)
+        when "ExpiredToken" then ExpiredToken.new(context, message)
+        when "Forbidden" then Forbidden.new(context, message)
+        when "Http300Error" then Http300Error.new(context, message)
+        when "Http301Error" then Http301Error.new(context, message)
+        when "Http302Error" then Http302Error.new(context, message)
+        when "Http303Error" then Http303Error.new(context, message)
+        when "Http304Error" then Http304Error.new(context, message)
+        when "Http305Error" then Http305Error.new(context, message)
+        when "Http306Error" then Http306Error.new(context, message)
+        when "Http307Error" then Http307Error.new(context, message)
+        when "Http308Error" then Http308Error.new(context, message)
+        when "Http309Error" then Http309Error.new(context, message)
+        when "Http310Error" then Http310Error.new(context, message)
+        when "Http311Error" then Http311Error.new(context, message)
+        when "Http312Error" then Http312Error.new(context, message)
+        when "Http313Error" then Http313Error.new(context, message)
+        when "Http314Error" then Http314Error.new(context, message)
+        when "Http315Error" then Http315Error.new(context, message)
+        when "Http316Error" then Http316Error.new(context, message)
+        when "Http317Error" then Http317Error.new(context, message)
+        when "Http318Error" then Http318Error.new(context, message)
+        when "Http319Error" then Http319Error.new(context, message)
+        when "Http320Error" then Http320Error.new(context, message)
+        when "Http321Error" then Http321Error.new(context, message)
+        when "Http322Error" then Http322Error.new(context, message)
+        when "Http323Error" then Http323Error.new(context, message)
+        when "Http324Error" then Http324Error.new(context, message)
+        when "Http325Error" then Http325Error.new(context, message)
+        when "Http326Error" then Http326Error.new(context, message)
+        when "Http327Error" then Http327Error.new(context, message)
+        when "Http328Error" then Http328Error.new(context, message)
+        when "Http329Error" then Http329Error.new(context, message)
+        when "Http330Error" then Http330Error.new(context, message)
+        when "Http331Error" then Http331Error.new(context, message)
+        when "Http332Error" then Http332Error.new(context, message)
+        when "Http333Error" then Http333Error.new(context, message)
+        when "Http334Error" then Http334Error.new(context, message)
+        when "Http335Error" then Http335Error.new(context, message)
+        when "Http336Error" then Http336Error.new(context, message)
+        when "Http337Error" then Http337Error.new(context, message)
+        when "Http338Error" then Http338Error.new(context, message)
+        when "Http339Error" then Http339Error.new(context, message)
+        when "Http340Error" then Http340Error.new(context, message)
+        when "Http341Error" then Http341Error.new(context, message)
+        when "Http342Error" then Http342Error.new(context, message)
+        when "Http343Error" then Http343Error.new(context, message)
+        when "Http344Error" then Http344Error.new(context, message)
+        when "Http345Error" then Http345Error.new(context, message)
+        when "Http346Error" then Http346Error.new(context, message)
+        when "Http347Error" then Http347Error.new(context, message)
+        when "Http348Error" then Http348Error.new(context, message)
+        when "Http349Error" then Http349Error.new(context, message)
+        when "Http350Error" then Http350Error.new(context, message)
+        when "Http351Error" then Http351Error.new(context, message)
+        when "Http352Error" then Http352Error.new(context, message)
+        when "Http353Error" then Http353Error.new(context, message)
+        when "Http354Error" then Http354Error.new(context, message)
+        when "Http355Error" then Http355Error.new(context, message)
+        when "Http356Error" then Http356Error.new(context, message)
+        when "Http357Error" then Http357Error.new(context, message)
+        when "Http358Error" then Http358Error.new(context, message)
+        when "Http359Error" then Http359Error.new(context, message)
+        when "Http360Error" then Http360Error.new(context, message)
+        when "Http361Error" then Http361Error.new(context, message)
+        when "Http362Error" then Http362Error.new(context, message)
+        when "Http363Error" then Http363Error.new(context, message)
+        when "Http364Error" then Http364Error.new(context, message)
+        when "Http365Error" then Http365Error.new(context, message)
+        when "Http366Error" then Http366Error.new(context, message)
+        when "Http367Error" then Http367Error.new(context, message)
+        when "Http368Error" then Http368Error.new(context, message)
+        when "Http369Error" then Http369Error.new(context, message)
+        when "Http370Error" then Http370Error.new(context, message)
+        when "Http371Error" then Http371Error.new(context, message)
+        when "Http372Error" then Http372Error.new(context, message)
+        when "Http373Error" then Http373Error.new(context, message)
+        when "Http374Error" then Http374Error.new(context, message)
+        when "Http375Error" then Http375Error.new(context, message)
+        when "Http376Error" then Http376Error.new(context, message)
+        when "Http377Error" then Http377Error.new(context, message)
+        when "Http378Error" then Http378Error.new(context, message)
+        when "Http379Error" then Http379Error.new(context, message)
+        when "Http380Error" then Http380Error.new(context, message)
+        when "Http381Error" then Http381Error.new(context, message)
+        when "Http382Error" then Http382Error.new(context, message)
+        when "Http383Error" then Http383Error.new(context, message)
+        when "Http384Error" then Http384Error.new(context, message)
+        when "Http385Error" then Http385Error.new(context, message)
+        when "Http386Error" then Http386Error.new(context, message)
+        when "Http387Error" then Http387Error.new(context, message)
+        when "Http388Error" then Http388Error.new(context, message)
+        when "Http389Error" then Http389Error.new(context, message)
+        when "Http390Error" then Http390Error.new(context, message)
+        when "Http391Error" then Http391Error.new(context, message)
+        when "Http392Error" then Http392Error.new(context, message)
+        when "Http393Error" then Http393Error.new(context, message)
+        when "Http394Error" then Http394Error.new(context, message)
+        when "Http395Error" then Http395Error.new(context, message)
+        when "Http396Error" then Http396Error.new(context, message)
+        when "Http397Error" then Http397Error.new(context, message)
+        when "Http398Error" then Http398Error.new(context, message)
+        when "Http399Error" then Http399Error.new(context, message)
+        when "Http400Error" then Http400Error.new(context, message)
+        when "Http401Error" then Http401Error.new(context, message)
+        when "Http402Error" then Http402Error.new(context, message)
+        when "Http403Error" then Http403Error.new(context, message)
+        when "Http404Error" then Http404Error.new(context, message)
+        when "Http405Error" then Http405Error.new(context, message)
+        when "Http406Error" then Http406Error.new(context, message)
+        when "Http407Error" then Http407Error.new(context, message)
+        when "Http408Error" then Http408Error.new(context, message)
+        when "Http409Error" then Http409Error.new(context, message)
+        when "Http410Error" then Http410Error.new(context, message)
+        when "Http411Error" then Http411Error.new(context, message)
+        when "Http412Error" then Http412Error.new(context, message)
+        when "Http413Error" then Http413Error.new(context, message)
+        when "Http414Error" then Http414Error.new(context, message)
+        when "Http415Error" then Http415Error.new(context, message)
+        when "Http416Error" then Http416Error.new(context, message)
+        when "Http417Error" then Http417Error.new(context, message)
+        when "Http418Error" then Http418Error.new(context, message)
+        when "Http419Error" then Http419Error.new(context, message)
+        when "Http420Error" then Http420Error.new(context, message)
+        when "Http421Error" then Http421Error.new(context, message)
+        when "Http422Error" then Http422Error.new(context, message)
+        when "Http423Error" then Http423Error.new(context, message)
+        when "Http424Error" then Http424Error.new(context, message)
+        when "Http425Error" then Http425Error.new(context, message)
+        when "Http426Error" then Http426Error.new(context, message)
+        when "Http427Error" then Http427Error.new(context, message)
+        when "Http428Error" then Http428Error.new(context, message)
+        when "Http429Error" then Http429Error.new(context, message)
+        when "Http430Error" then Http430Error.new(context, message)
+        when "Http431Error" then Http431Error.new(context, message)
+        when "Http432Error" then Http432Error.new(context, message)
+        when "Http433Error" then Http433Error.new(context, message)
+        when "Http434Error" then Http434Error.new(context, message)
+        when "Http435Error" then Http435Error.new(context, message)
+        when "Http436Error" then Http436Error.new(context, message)
+        when "Http437Error" then Http437Error.new(context, message)
+        when "Http438Error" then Http438Error.new(context, message)
+        when "Http439Error" then Http439Error.new(context, message)
+        when "Http440Error" then Http440Error.new(context, message)
+        when "Http441Error" then Http441Error.new(context, message)
+        when "Http442Error" then Http442Error.new(context, message)
+        when "Http443Error" then Http443Error.new(context, message)
+        when "Http444Error" then Http444Error.new(context, message)
+        when "Http445Error" then Http445Error.new(context, message)
+        when "Http446Error" then Http446Error.new(context, message)
+        when "Http447Error" then Http447Error.new(context, message)
+        when "Http448Error" then Http448Error.new(context, message)
+        when "Http449Error" then Http449Error.new(context, message)
+        when "Http450Error" then Http450Error.new(context, message)
+        when "Http451Error" then Http451Error.new(context, message)
+        when "Http452Error" then Http452Error.new(context, message)
+        when "Http453Error" then Http453Error.new(context, message)
+        when "Http454Error" then Http454Error.new(context, message)
+        when "Http455Error" then Http455Error.new(context, message)
+        when "Http456Error" then Http456Error.new(context, message)
+        when "Http457Error" then Http457Error.new(context, message)
+        when "Http458Error" then Http458Error.new(context, message)
+        when "Http459Error" then Http459Error.new(context, message)
+        when "Http460Error" then Http460Error.new(context, message)
+        when "Http461Error" then Http461Error.new(context, message)
+        when "Http462Error" then Http462Error.new(context, message)
+        when "Http463Error" then Http463Error.new(context, message)
+        when "Http464Error" then Http464Error.new(context, message)
+        when "Http465Error" then Http465Error.new(context, message)
+        when "Http466Error" then Http466Error.new(context, message)
+        when "Http467Error" then Http467Error.new(context, message)
+        when "Http468Error" then Http468Error.new(context, message)
+        when "Http469Error" then Http469Error.new(context, message)
+        when "Http470Error" then Http470Error.new(context, message)
+        when "Http471Error" then Http471Error.new(context, message)
+        when "Http472Error" then Http472Error.new(context, message)
+        when "Http473Error" then Http473Error.new(context, message)
+        when "Http474Error" then Http474Error.new(context, message)
+        when "Http475Error" then Http475Error.new(context, message)
+        when "Http476Error" then Http476Error.new(context, message)
+        when "Http477Error" then Http477Error.new(context, message)
+        when "Http478Error" then Http478Error.new(context, message)
+        when "Http479Error" then Http479Error.new(context, message)
+        when "Http480Error" then Http480Error.new(context, message)
+        when "Http481Error" then Http481Error.new(context, message)
+        when "Http482Error" then Http482Error.new(context, message)
+        when "Http483Error" then Http483Error.new(context, message)
+        when "Http484Error" then Http484Error.new(context, message)
+        when "Http485Error" then Http485Error.new(context, message)
+        when "Http486Error" then Http486Error.new(context, message)
+        when "Http487Error" then Http487Error.new(context, message)
+        when "Http488Error" then Http488Error.new(context, message)
+        when "Http489Error" then Http489Error.new(context, message)
+        when "Http490Error" then Http490Error.new(context, message)
+        when "Http491Error" then Http491Error.new(context, message)
+        when "Http492Error" then Http492Error.new(context, message)
+        when "Http493Error" then Http493Error.new(context, message)
+        when "Http494Error" then Http494Error.new(context, message)
+        when "Http495Error" then Http495Error.new(context, message)
+        when "Http496Error" then Http496Error.new(context, message)
+        when "Http497Error" then Http497Error.new(context, message)
+        when "Http498Error" then Http498Error.new(context, message)
+        when "Http499Error" then Http499Error.new(context, message)
+        when "Http500Error" then Http500Error.new(context, message)
+        when "Http501Error" then Http501Error.new(context, message)
+        when "Http502Error" then Http502Error.new(context, message)
+        when "Http503Error" then Http503Error.new(context, message)
+        when "Http504Error" then Http504Error.new(context, message)
+        when "Http505Error" then Http505Error.new(context, message)
+        when "Http506Error" then Http506Error.new(context, message)
+        when "Http507Error" then Http507Error.new(context, message)
+        when "Http508Error" then Http508Error.new(context, message)
+        when "Http509Error" then Http509Error.new(context, message)
+        when "Http510Error" then Http510Error.new(context, message)
+        when "Http511Error" then Http511Error.new(context, message)
+        when "Http512Error" then Http512Error.new(context, message)
+        when "Http513Error" then Http513Error.new(context, message)
+        when "Http514Error" then Http514Error.new(context, message)
+        when "Http515Error" then Http515Error.new(context, message)
+        when "Http516Error" then Http516Error.new(context, message)
+        when "Http517Error" then Http517Error.new(context, message)
+        when "Http518Error" then Http518Error.new(context, message)
+        when "Http519Error" then Http519Error.new(context, message)
+        when "Http520Error" then Http520Error.new(context, message)
+        when "Http521Error" then Http521Error.new(context, message)
+        when "Http522Error" then Http522Error.new(context, message)
+        when "Http523Error" then Http523Error.new(context, message)
+        when "Http524Error" then Http524Error.new(context, message)
+        when "Http525Error" then Http525Error.new(context, message)
+        when "Http526Error" then Http526Error.new(context, message)
+        when "Http527Error" then Http527Error.new(context, message)
+        when "Http528Error" then Http528Error.new(context, message)
+        when "Http529Error" then Http529Error.new(context, message)
+        when "Http530Error" then Http530Error.new(context, message)
+        when "Http531Error" then Http531Error.new(context, message)
+        when "Http532Error" then Http532Error.new(context, message)
+        when "Http533Error" then Http533Error.new(context, message)
+        when "Http534Error" then Http534Error.new(context, message)
+        when "Http535Error" then Http535Error.new(context, message)
+        when "Http536Error" then Http536Error.new(context, message)
+        when "Http537Error" then Http537Error.new(context, message)
+        when "Http538Error" then Http538Error.new(context, message)
+        when "Http539Error" then Http539Error.new(context, message)
+        when "Http540Error" then Http540Error.new(context, message)
+        when "Http541Error" then Http541Error.new(context, message)
+        when "Http542Error" then Http542Error.new(context, message)
+        when "Http543Error" then Http543Error.new(context, message)
+        when "Http544Error" then Http544Error.new(context, message)
+        when "Http545Error" then Http545Error.new(context, message)
+        when "Http546Error" then Http546Error.new(context, message)
+        when "Http547Error" then Http547Error.new(context, message)
+        when "Http548Error" then Http548Error.new(context, message)
+        when "Http549Error" then Http549Error.new(context, message)
+        when "Http550Error" then Http550Error.new(context, message)
+        when "Http551Error" then Http551Error.new(context, message)
+        when "Http552Error" then Http552Error.new(context, message)
+        when "Http553Error" then Http553Error.new(context, message)
+        when "Http554Error" then Http554Error.new(context, message)
+        when "Http555Error" then Http555Error.new(context, message)
+        when "Http556Error" then Http556Error.new(context, message)
+        when "Http557Error" then Http557Error.new(context, message)
+        when "Http558Error" then Http558Error.new(context, message)
+        when "Http559Error" then Http559Error.new(context, message)
+        when "Http560Error" then Http560Error.new(context, message)
+        when "Http561Error" then Http561Error.new(context, message)
+        when "Http562Error" then Http562Error.new(context, message)
+        when "Http563Error" then Http563Error.new(context, message)
+        when "Http564Error" then Http564Error.new(context, message)
+        when "Http565Error" then Http565Error.new(context, message)
+        when "Http566Error" then Http566Error.new(context, message)
+        when "Http567Error" then Http567Error.new(context, message)
+        when "Http568Error" then Http568Error.new(context, message)
+        when "Http569Error" then Http569Error.new(context, message)
+        when "Http570Error" then Http570Error.new(context, message)
+        when "Http571Error" then Http571Error.new(context, message)
+        when "Http572Error" then Http572Error.new(context, message)
+        when "Http573Error" then Http573Error.new(context, message)
+        when "Http574Error" then Http574Error.new(context, message)
+        when "Http575Error" then Http575Error.new(context, message)
+        when "Http576Error" then Http576Error.new(context, message)
+        when "Http577Error" then Http577Error.new(context, message)
+        when "Http578Error" then Http578Error.new(context, message)
+        when "Http579Error" then Http579Error.new(context, message)
+        when "Http580Error" then Http580Error.new(context, message)
+        when "Http581Error" then Http581Error.new(context, message)
+        when "Http582Error" then Http582Error.new(context, message)
+        when "Http583Error" then Http583Error.new(context, message)
+        when "Http584Error" then Http584Error.new(context, message)
+        when "Http585Error" then Http585Error.new(context, message)
+        when "Http586Error" then Http586Error.new(context, message)
+        when "Http587Error" then Http587Error.new(context, message)
+        when "Http588Error" then Http588Error.new(context, message)
+        when "Http589Error" then Http589Error.new(context, message)
+        when "Http590Error" then Http590Error.new(context, message)
+        when "Http591Error" then Http591Error.new(context, message)
+        when "Http592Error" then Http592Error.new(context, message)
+        when "Http593Error" then Http593Error.new(context, message)
+        when "Http594Error" then Http594Error.new(context, message)
+        when "Http595Error" then Http595Error.new(context, message)
+        when "Http596Error" then Http596Error.new(context, message)
+        when "Http597Error" then Http597Error.new(context, message)
+        when "Http598Error" then Http598Error.new(context, message)
+        when "Http599Error" then Http599Error.new(context, message)
+        when "IDPCommunicationError" then IDPCommunicationError.new(context, message)
+        when "IdempotencyParameterMismatch" then IdempotencyParameterMismatch.new(context, message)
+        when "IllegalVersioningConfigurationException" then IllegalVersioningConfigurationException.new(context, message)
+        when "IncompleteBody" then IncompleteBody.new(context, message)
+        when "IncorrectNumberOfFilesInPostRequest" then IncorrectNumberOfFilesInPostRequest.new(context, message)
+        when "InlineDataTooLarge" then InlineDataTooLarge.new(context, message)
+        when "InternalError" then InternalError.new(context, message)
+        when "InvalidAccessKeyId" then InvalidAccessKeyId.new(context, message)
+        when "InvalidAddressingHeader" then InvalidAddressingHeader.new(context, message)
+        when "InvalidAnnotationName" then InvalidAnnotationName.new(context, message)
+        when "InvalidArgument" then InvalidArgument.new(context, message)
+        when "InvalidBucketName" then InvalidBucketName.new(context, message)
+        when "InvalidBucketState" then InvalidBucketState.new(context, message)
+        when "InvalidDigest" then InvalidDigest.new(context, message)
+        when "InvalidEncryptionAlgorithmError" then InvalidEncryptionAlgorithmError.new(context, message)
+        when "InvalidLocationConstraint" then InvalidLocationConstraint.new(context, message)
+        when "InvalidObjectState" then InvalidObjectState.new(context, message)
+        when "InvalidPart" then InvalidPart.new(context, message)
+        when "InvalidPartOrder" then InvalidPartOrder.new(context, message)
+        when "InvalidPayer" then InvalidPayer.new(context, message)
+        when "InvalidPolicyDocument" then InvalidPolicyDocument.new(context, message)
+        when "InvalidPrefix" then InvalidPrefix.new(context, message)
+        when "InvalidRange" then InvalidRange.new(context, message)
+        when "InvalidRequest" then InvalidRequest.new(context, message)
+        when "InvalidSOAPRequest" then InvalidSOAPRequest.new(context, message)
+        when "InvalidSecurity" then InvalidSecurity.new(context, message)
+        when "InvalidSignatureException" then InvalidSignatureException.new(context, message)
+        when "InvalidStorageClass" then InvalidStorageClass.new(context, message)
+        when "InvalidTag" then InvalidTag.new(context, message)
+        when "InvalidTargetBucketForLogging" then InvalidTargetBucketForLogging.new(context, message)
+        when "InvalidToken" then InvalidToken.new(context, message)
+        when "InvalidURI" then InvalidURI.new(context, message)
+        when "InvalidWriteOffset" then InvalidWriteOffset.new(context, message)
+        when "KeyTooLongError" then KeyTooLongError.new(context, message)
+        when "LimitExceededException" then LimitExceededException.new(context, message)
+        when "MalformedACLError" then MalformedACLError.new(context, message)
+        when "MalformedPOSTRequest" then MalformedPOSTRequest.new(context, message)
+        when "MalformedXML" then MalformedXML.new(context, message)
+        when "MaxMessageLengthExceeded" then MaxMessageLengthExceeded.new(context, message)
+        when "MaxPostPreDataLengthExceededError" then MaxPostPreDataLengthExceededError.new(context, message)
+        when "MetadataTooLarge" then MetadataTooLarge.new(context, message)
+        when "MethodNotAllowed" then MethodNotAllowed.new(context, message)
+        when "MissingAttachment" then MissingAttachment.new(context, message)
+        when "MissingContentLength" then MissingContentLength.new(context, message)
+        when "MissingRequestBodyError" then MissingRequestBodyError.new(context, message)
+        when "MissingSecurityElement" then MissingSecurityElement.new(context, message)
+        when "MissingSecurityHeader" then MissingSecurityHeader.new(context, message)
+        when "MovedTemporarily" then MovedTemporarily.new(context, message)
+        when "NoLoggingStatusForKey" then NoLoggingStatusForKey.new(context, message)
+        when "NoSuchAnnotation" then NoSuchAnnotation.new(context, message)
+        when "NoSuchBucket" then NoSuchBucket.new(context, message)
+        when "NoSuchBucketPolicy" then NoSuchBucketPolicy.new(context, message)
+        when "NoSuchKey" then NoSuchKey.new(context, message)
+        when "NoSuchLifecycleConfiguration" then NoSuchLifecycleConfiguration.new(context, message)
+        when "NoSuchUpload" then NoSuchUpload.new(context, message)
+        when "NoSuchVersion" then NoSuchVersion.new(context, message)
+        when "NotFound" then NotFound.new(context, message)
+        when "NotImplemented" then NotImplemented.new(context, message)
+        when "NotModified" then NotModified.new(context, message)
+        when "NotSignedUp" then NotSignedUp.new(context, message)
+        when "ObjectAlreadyInActiveTierError" then ObjectAlreadyInActiveTierError.new(context, message)
+        when "ObjectNotInActiveTierError" then ObjectNotInActiveTierError.new(context, message)
+        when "OperationAborted" then OperationAborted.new(context, message)
+        when "PermanentRedirect" then PermanentRedirect.new(context, message)
+        when "PreconditionFailed" then PreconditionFailed.new(context, message)
+        when "PriorRequestNotComplete" then PriorRequestNotComplete.new(context, message)
+        when "ProvisionedThroughputExceededException" then ProvisionedThroughputExceededException.new(context, message)
+        when "Redirect" then Redirect.new(context, message)
+        when "RequestEntityTooLarge" then RequestEntityTooLarge.new(context, message)
+        when "RequestExpired" then RequestExpired.new(context, message)
+        when "RequestInTheFuture" then RequestInTheFuture.new(context, message)
+        when "RequestIsNotMultiPartContent" then RequestIsNotMultiPartContent.new(context, message)
+        when "RequestLimitExceeded" then RequestLimitExceeded.new(context, message)
+        when "RequestThrottled" then RequestThrottled.new(context, message)
+        when "RequestThrottledException" then RequestThrottledException.new(context, message)
+        when "RequestTimeTooSkewed" then RequestTimeTooSkewed.new(context, message)
+        when "RequestTimeout" then RequestTimeout.new(context, message)
+        when "RequestTimeoutException" then RequestTimeoutException.new(context, message)
+        when "RequestTorrentOfBucketError" then RequestTorrentOfBucketError.new(context, message)
+        when "RestoreAlreadyInProgress" then RestoreAlreadyInProgress.new(context, message)
+        when "ServiceUnavailable" then ServiceUnavailable.new(context, message)
+        when "SignatureDoesNotMatch" then SignatureDoesNotMatch.new(context, message)
+        when "SlowDown" then SlowDown.new(context, message)
+        when "TemporaryRedirect" then TemporaryRedirect.new(context, message)
+        when "ThrottledException" then ThrottledException.new(context, message)
+        when "Throttling" then Throttling.new(context, message)
+        when "ThrottlingException" then ThrottlingException.new(context, message)
+        when "TokenRefreshRequired" then TokenRefreshRequired.new(context, message)
+        when "TooManyBuckets" then TooManyBuckets.new(context, message)
+        when "TooManyParts" then TooManyParts.new(context, message)
+        when "TooManyRequestsException" then TooManyRequestsException.new(context, message)
+        when "TransactionInProgressException" then TransactionInProgressException.new(context, message)
+        when "UnexpectedContent" then UnexpectedContent.new(context, message)
+        when "UnresolvableGrantByEmailAddress" then UnresolvableGrantByEmailAddress.new(context, message)
+        when "UnsupportedMediaType" then UnsupportedMediaType.new(context, message)
+        when "UserKeyMustBeSpecified" then UserKeyMustBeSpecified.new(context, message)
+        else ServiceError.new(context, message, code: code)
         end
       end
     end
@@ -1305,6 +2007,106 @@ module Aws
       def get_object_attributes(params = {}, &block)
         call(:get_object_attributes, params, &block)
       end
+      def create_bucket(*) = raise(ArgumentError, "unsupported S3 operation create_bucket")
+      def create_bucket_metadata_configuration(*) = raise(ArgumentError, "unsupported S3 operation create_bucket_metadata_configuration")
+      def create_bucket_metadata_table_configuration(*) = raise(ArgumentError, "unsupported S3 operation create_bucket_metadata_table_configuration")
+      def create_session(*) = raise(ArgumentError, "unsupported S3 operation create_session")
+      def delete_bucket(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket")
+      def delete_bucket_analytics_configuration(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_analytics_configuration")
+      def delete_bucket_cors(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_cors")
+      def delete_bucket_encryption(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_encryption")
+      def delete_bucket_intelligent_tiering_configuration(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_intelligent_tiering_configuration")
+      def delete_bucket_inventory_configuration(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_inventory_configuration")
+      def delete_bucket_lifecycle(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_lifecycle")
+      def delete_bucket_metadata_configuration(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_metadata_configuration")
+      def delete_bucket_metadata_table_configuration(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_metadata_table_configuration")
+      def delete_bucket_metrics_configuration(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_metrics_configuration")
+      def delete_bucket_ownership_controls(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_ownership_controls")
+      def delete_bucket_policy(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_policy")
+      def delete_bucket_replication(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_replication")
+      def delete_bucket_tagging(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_tagging")
+      def delete_bucket_website(*) = raise(ArgumentError, "unsupported S3 operation delete_bucket_website")
+      def delete_object_annotation(*) = raise(ArgumentError, "unsupported S3 operation delete_object_annotation")
+      def delete_object_tagging(*) = raise(ArgumentError, "unsupported S3 operation delete_object_tagging")
+      def delete_public_access_block(*) = raise(ArgumentError, "unsupported S3 operation delete_public_access_block")
+      def get_bucket_abac(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_abac")
+      def get_bucket_accelerate_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_accelerate_configuration")
+      def get_bucket_acl(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_acl")
+      def get_bucket_analytics_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_analytics_configuration")
+      def get_bucket_cors(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_cors")
+      def get_bucket_encryption(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_encryption")
+      def get_bucket_intelligent_tiering_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_intelligent_tiering_configuration")
+      def get_bucket_inventory_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_inventory_configuration")
+      def get_bucket_lifecycle(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_lifecycle")
+      def get_bucket_lifecycle_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_lifecycle_configuration")
+      def get_bucket_location(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_location")
+      def get_bucket_logging(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_logging")
+      def get_bucket_metadata_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_metadata_configuration")
+      def get_bucket_metadata_table_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_metadata_table_configuration")
+      def get_bucket_metrics_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_metrics_configuration")
+      def get_bucket_notification(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_notification")
+      def get_bucket_notification_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_notification_configuration")
+      def get_bucket_ownership_controls(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_ownership_controls")
+      def get_bucket_policy(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_policy")
+      def get_bucket_policy_status(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_policy_status")
+      def get_bucket_replication(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_replication")
+      def get_bucket_request_payment(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_request_payment")
+      def get_bucket_tagging(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_tagging")
+      def get_bucket_versioning(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_versioning")
+      def get_bucket_website(*) = raise(ArgumentError, "unsupported S3 operation get_bucket_website")
+      def get_object_acl(*) = raise(ArgumentError, "unsupported S3 operation get_object_acl")
+      def get_object_annotation(*) = raise(ArgumentError, "unsupported S3 operation get_object_annotation")
+      def get_object_legal_hold(*) = raise(ArgumentError, "unsupported S3 operation get_object_legal_hold")
+      def get_object_lock_configuration(*) = raise(ArgumentError, "unsupported S3 operation get_object_lock_configuration")
+      def get_object_retention(*) = raise(ArgumentError, "unsupported S3 operation get_object_retention")
+      def get_object_torrent(*) = raise(ArgumentError, "unsupported S3 operation get_object_torrent")
+      def get_public_access_block(*) = raise(ArgumentError, "unsupported S3 operation get_public_access_block")
+      def head_bucket(*) = raise(ArgumentError, "unsupported S3 operation head_bucket")
+      def list_bucket_analytics_configurations(*) = raise(ArgumentError, "unsupported S3 operation list_bucket_analytics_configurations")
+      def list_bucket_intelligent_tiering_configurations(*) = raise(ArgumentError, "unsupported S3 operation list_bucket_intelligent_tiering_configurations")
+      def list_bucket_inventory_configurations(*) = raise(ArgumentError, "unsupported S3 operation list_bucket_inventory_configurations")
+      def list_bucket_metrics_configurations(*) = raise(ArgumentError, "unsupported S3 operation list_bucket_metrics_configurations")
+      def list_buckets(*) = raise(ArgumentError, "unsupported S3 operation list_buckets")
+      def list_directory_buckets(*) = raise(ArgumentError, "unsupported S3 operation list_directory_buckets")
+      def list_multipart_uploads(*) = raise(ArgumentError, "unsupported S3 operation list_multipart_uploads")
+      def list_object_annotations(*) = raise(ArgumentError, "unsupported S3 operation list_object_annotations")
+      def list_objects(*) = raise(ArgumentError, "unsupported S3 operation list_objects")
+      def list_parts(*) = raise(ArgumentError, "unsupported S3 operation list_parts")
+      def put_bucket_abac(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_abac")
+      def put_bucket_accelerate_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_accelerate_configuration")
+      def put_bucket_acl(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_acl")
+      def put_bucket_analytics_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_analytics_configuration")
+      def put_bucket_cors(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_cors")
+      def put_bucket_encryption(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_encryption")
+      def put_bucket_intelligent_tiering_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_intelligent_tiering_configuration")
+      def put_bucket_inventory_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_inventory_configuration")
+      def put_bucket_lifecycle(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_lifecycle")
+      def put_bucket_lifecycle_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_lifecycle_configuration")
+      def put_bucket_logging(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_logging")
+      def put_bucket_metrics_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_metrics_configuration")
+      def put_bucket_notification(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_notification")
+      def put_bucket_notification_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_notification_configuration")
+      def put_bucket_ownership_controls(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_ownership_controls")
+      def put_bucket_policy(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_policy")
+      def put_bucket_replication(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_replication")
+      def put_bucket_request_payment(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_request_payment")
+      def put_bucket_tagging(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_tagging")
+      def put_bucket_versioning(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_versioning")
+      def put_bucket_website(*) = raise(ArgumentError, "unsupported S3 operation put_bucket_website")
+      def put_object_acl(*) = raise(ArgumentError, "unsupported S3 operation put_object_acl")
+      def put_object_annotation(*) = raise(ArgumentError, "unsupported S3 operation put_object_annotation")
+      def put_object_legal_hold(*) = raise(ArgumentError, "unsupported S3 operation put_object_legal_hold")
+      def put_object_lock_configuration(*) = raise(ArgumentError, "unsupported S3 operation put_object_lock_configuration")
+      def put_object_retention(*) = raise(ArgumentError, "unsupported S3 operation put_object_retention")
+      def put_public_access_block(*) = raise(ArgumentError, "unsupported S3 operation put_public_access_block")
+      def rename_object(*) = raise(ArgumentError, "unsupported S3 operation rename_object")
+      def restore_object(*) = raise(ArgumentError, "unsupported S3 operation restore_object")
+      def select_object_content(*) = raise(ArgumentError, "unsupported S3 operation select_object_content")
+      def update_bucket_metadata_annotation_table_configuration(*) = raise(ArgumentError, "unsupported S3 operation update_bucket_metadata_annotation_table_configuration")
+      def update_bucket_metadata_inventory_table_configuration(*) = raise(ArgumentError, "unsupported S3 operation update_bucket_metadata_inventory_table_configuration")
+      def update_bucket_metadata_journal_table_configuration(*) = raise(ArgumentError, "unsupported S3 operation update_bucket_metadata_journal_table_configuration")
+      def update_object_encryption(*) = raise(ArgumentError, "unsupported S3 operation update_object_encryption")
+      def write_get_object_response(*) = raise(ArgumentError, "unsupported S3 operation write_get_object_response")
     end
   end
 end

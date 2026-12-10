@@ -3,8 +3,11 @@
 module Aws
   module S3
     class Presigner
+      OPTIONS = %i[expires_in time virtual_host secure whitelist_headers response_target].freeze
+
       def initialize(options = {})
-        @client = options.fetch(:client)
+        options.each_key { |k| raise ArgumentError, "unsupported presigner option #{k.inspect}" unless k == :client }
+        @client = options[:client] || Client.new
       end
 
       def presigned_url(operation, params = {})
@@ -18,40 +21,28 @@ module Aws
       private
 
       def build(operation, params, return_headers)
-        address = @client.object_address(params.fetch(:bucket), params.fetch(:key))
+        settings = {}
+        OPTIONS.each { |key| settings[key] = params.delete(key) }
+        request = Request.new(operation, params, true)
+        address = @client.request_address(request, settings[:virtual_host], settings[:secure] != false, operation.is_a?(Symbol))
         uri = URI.parse(address)
-        pairs = []
-        headers = {}
-        method = case operation
-                 when :get_object
-                   pairs << ["response-content-disposition", params[:response_content_disposition]] if params[:response_content_disposition]
-                   pairs << ["response-content-type", params[:response_content_type]] if params[:response_content_type]
-                   pairs << ["versionId", params[:version_id]] if params[:version_id]
-                   "GET"
-                 when :put_object
-                   headers = Checksums.upload_headers(params)
-                   if params[:metadata]
-                     params[:metadata].each { |k, v| headers["x-amz-meta-" + k.downcase] = v }
-                   end
-                   headers["x-amz-server-side-encryption"] = params[:server_side_encryption] if params[:server_side_encryption]
-                   "PUT"
-                 when :upload_part
-                   pairs << ["partNumber", params.fetch(:part_number).to_s]
-                   pairs << ["uploadId", params.fetch(:upload_id)]
-                   headers = Checksums.upload_headers(params)
-                   "PUT"
-                 else raise ArgumentError, "unsupported presign operation"
-                 end
-        unless return_headers
-          headers.each { |k, v| pairs << [k, v] }
-          headers = {}
+        pairs = request.pairs.dup
+        returned = {}
+        signed = {"host" => uri.authority}
+        unsigned = Shapes::UNSIGNED_HEADERS - (settings[:whitelist_headers] || [])
+        request.headers.each do |name, value|
+          if name.start_with?("x-amz-")
+            if return_headers
+              returned[name] = value
+            else
+              pairs << [name, value]
+              next
+            end
+          end
+          signed[name] = value unless unsigned.include?(name)
         end
-        host = uri.host
-        host += ":" + uri.port.to_s if uri.port != uri.default_port
-        signed = headers.merge("host" => host)
-        signed["content-type"] = params[:content_type] if operation == :put_object && params[:content_type]
-        qs = @client.signer.presign(method, uri.path, pairs, signed, params[:expires_in] || 900, params[:time] || Time.now)
-        [address + "?" + qs, headers]
+        qs = @client.signer.presign(request.model.verb, uri.path, pairs, signed, settings[:expires_in] || 900, settings[:time] || Time.now)
+        [address + "?" + qs, returned]
       end
     end
   end

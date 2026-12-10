@@ -1,0 +1,52 @@
+require_relative "common"
+require "net/http"
+require "base64"
+
+bucket = ENV.fetch("S3_CASE_BUCKET")
+url = ENV.fetch("S3_ENDPOINT")
+raise "loopback HTTPS required" unless URI.parse(url).scheme == "https" && URI.parse(url).hostname == "localhost"
+client = Aws::S3::Client.new(region: "us-east-1", endpoint: url, force_path_style: true,
+                             credentials: Aws::Credentials.new(ENV.fetch("AWS_ACCESS_KEY_ID"), ENV.fetch("AWS_SECRET_ACCESS_KEY")),
+                             ssl_ca_bundle: ENV.fetch("AWS_CA_BUNDLE"), retry_mode: "standard", max_attempts: 1)
+keys = ["notes/tide + sun", "enc/a + % ~ = é/Ω", "/leading", "double//slash", "trailing/",
+        "literal/%2F", "xml/key<&>", "emoji/🌊"]
+keys.each_with_index do |key, i|
+  observe("roundtrip/#{i}") do
+    write = client.put_object(bucket: bucket, key: key, body: "high tide", metadata: {"CoLoR" => "blue"})
+    got = client.get_object(bucket: bucket, key: key, if_match: write.etag)
+    [got.body.read, got.etag, got.metadata.sort, !write.version_id.to_s.empty?]
+  end
+end
+p = {bucket: bucket, key: "enc/a + % ~ = é/Ω"}
+first = client.put_object(p.merge(body: "first", cache_control: "original", content_type: "text/plain"))
+client.put_object(p.merge(body: "second"))
+source = bucket + "/enc/a%20%2B%20%25%20~%20%3D%20%C3%A9/%CE%A9?versionId=" + URI.encode_www_form_component(first.version_id)
+observe("versioned-copy") do
+  r = client.copy_object(bucket: bucket, key: "copy", copy_source: source)
+  [r.copy_object_result.etag, client.get_object(bucket: bucket, key: "copy").body.read]
+end
+signer = Aws::S3::Presigner.new(client: client)
+observe("signed-response-overrides") do
+  link, headers = signer.presigned_request(:get_object, p.merge(version_id: first.version_id, response_cache_control: "private",
+                                                                response_content_language: "fr", response_content_type: "text/csv"))
+  uri = URI.parse(link)
+  raise "loopback HTTPS required" unless uri.hostname == "localhost" && uri.scheme == "https"
+  store = OpenSSL::X509::Store.new
+  store.add_cert(OpenSSL::X509::Certificate.new(File.read(ENV.fetch("AWS_CA_BUNDLE"))))
+  conn = Net::HTTP.new(uri.hostname, uri.port, nil)
+  conn.use_ssl = true
+  conn.verify_mode = OpenSSL::SSL::VERIFY_PEER
+  conn.cert_store = store
+  req = Net::HTTP::Get.new(uri.request_uri)
+  headers.each { |k, v| req[k] = v }
+  reply = conn.request(req)
+  [reply.code, reply["cache-control"], reply["content-language"], reply["content-type"], reply.body]
+end
+observe("stored-xml-text") do
+  client.put_object_tagging(p.merge(tagging: {tag_set: [{key: "first", value: "blue green"}, {key: "empty", value: ""}]}))
+  client.get_object_tagging(p).tag_set.map { |t| [t.key, t.value] }.sort
+end
+observe("null-version") do
+  r = client.get_object(bucket: bucket, key: "before-versioning", version_id: "null")
+  [r.body.read, r.version_id, r.version_id.class.name]
+end

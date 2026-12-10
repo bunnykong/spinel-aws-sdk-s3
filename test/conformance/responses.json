@@ -1,0 +1,283 @@
+{
+  "head_object": [
+    200,
+    {
+      "Content-Type": "application/octet-stream",
+      "x-amz-delete-marker": "true",
+      "accept-ranges": "value-accept_ranges",
+      "x-amz-expiration": "value-expiration",
+      "x-amz-restore": "value-restore",
+      "x-amz-archive-status": "value-archive_status",
+      "Last-Modified": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "Content-Length": "7",
+      "x-amz-checksum-crc32": "Y2hlY2tzdW1fY3JjMzI=",
+      "x-amz-checksum-crc32c": "Y2hlY2tzdW1fY3JjMzJj",
+      "x-amz-checksum-crc64nvme": "Y2hlY2tzdW1fY3JjNjRudm1l",
+      "x-amz-checksum-sha1": "Y2hlY2tzdW1fc2hhMQ==",
+      "x-amz-checksum-sha256": "Y2hlY2tzdW1fc2hhMjU2",
+      "x-amz-checksum-sha512": "Y2hlY2tzdW1fc2hhNTEy",
+      "x-amz-checksum-md5": "Y2hlY2tzdW1fbWQ1",
+      "x-amz-checksum-xxhash64": "Y2hlY2tzdW1feHhoYXNoNjQ=",
+      "x-amz-checksum-xxhash3": "Y2hlY2tzdW1feHhoYXNoMw==",
+      "x-amz-checksum-xxhash128": "Y2hlY2tzdW1feHhoYXNoMTI4",
+      "x-amz-checksum-type": "COMPOSITE",
+      "ETag": "\"sample\"",
+      "x-amz-missing-meta": "6",
+      "x-amz-version-id": "null",
+      "Cache-Control": "value-cache_control",
+      "Content-Disposition": "value-content_disposition",
+      "Content-Encoding": "identity",
+      "Content-Language": "value-content_language",
+      "Content-Range": "value-content_range",
+      "Expires": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "x-amz-website-redirect-location": "value-website_redirect_location",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "X-Amz-Meta-MiXeD": "blue",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-storage-class": "STANDARD_IA",
+      "x-amz-request-charged": "value-request_charged",
+      "x-amz-replication-status": "value-replication_status",
+      "x-amz-mp-parts-count": "11",
+      "x-amz-tagging-count": "8",
+      "x-amz-object-lock-mode": "value-object_lock_mode",
+      "x-amz-object-lock-retain-until-date": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "x-amz-object-lock-legal-hold": "value-object_lock_legal_hold_status"
+    },
+    ""
+  ],
+  "get_object": [
+    200,
+    {
+      "Content-Type": "application/octet-stream",
+      "x-amz-delete-marker": "true",
+      "accept-ranges": "value-accept_ranges",
+      "x-amz-expiration": "value-expiration",
+      "x-amz-restore": "value-restore",
+      "Last-Modified": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "Content-Length": "7",
+      "ETag": "\"sample\"",
+      "x-amz-checksum-crc32": "Y2hlY2tzdW1fY3JjMzI=",
+      "x-amz-checksum-crc32c": "Y2hlY2tzdW1fY3JjMzJj",
+      "x-amz-checksum-crc64nvme": "Y2hlY2tzdW1fY3JjNjRudm1l",
+      "x-amz-checksum-sha1": "Y2hlY2tzdW1fc2hhMQ==",
+      "x-amz-checksum-sha256": "Y2hlY2tzdW1fc2hhMjU2",
+      "x-amz-checksum-sha512": "Y2hlY2tzdW1fc2hhNTEy",
+      "x-amz-checksum-md5": "Y2hlY2tzdW1fbWQ1",
+      "x-amz-checksum-xxhash64": "Y2hlY2tzdW1feHhoYXNoNjQ=",
+      "x-amz-checksum-xxhash3": "Y2hlY2tzdW1feHhoYXNoMw==",
+      "x-amz-checksum-xxhash128": "Y2hlY2tzdW1feHhoYXNoMTI4",
+      "x-amz-checksum-type": "COMPOSITE",
+      "x-amz-missing-meta": "6",
+      "x-amz-version-id": "null",
+      "Cache-Control": "value-cache_control",
+      "Content-Disposition": "value-content_disposition",
+      "Content-Encoding": "identity",
+      "Content-Language": "value-content_language",
+      "Content-Range": "value-content_range",
+      "Expires": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "x-amz-website-redirect-location": "value-website_redirect_location",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "X-Amz-Meta-MiXeD": "blue",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-storage-class": "STANDARD_IA",
+      "x-amz-request-charged": "value-request_charged",
+      "x-amz-replication-status": "value-replication_status",
+      "x-amz-mp-parts-count": "11",
+      "x-amz-tagging-count": "8",
+      "x-amz-object-lock-mode": "value-object_lock_mode",
+      "x-amz-object-lock-retain-until-date": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "x-amz-object-lock-legal-hold": "value-object_lock_legal_hold_status"
+    },
+    "payload"
+  ],
+  "put_object": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-expiration": "value-expiration",
+      "ETag": "\"sample\"",
+      "x-amz-checksum-crc32": "Y2hlY2tzdW1fY3JjMzI=",
+      "x-amz-checksum-crc32c": "Y2hlY2tzdW1fY3JjMzJj",
+      "x-amz-checksum-crc64nvme": "Y2hlY2tzdW1fY3JjNjRudm1l",
+      "x-amz-checksum-sha1": "Y2hlY2tzdW1fc2hhMQ==",
+      "x-amz-checksum-sha256": "Y2hlY2tzdW1fc2hhMjU2",
+      "x-amz-checksum-sha512": "Y2hlY2tzdW1fc2hhNTEy",
+      "x-amz-checksum-md5": "Y2hlY2tzdW1fbWQ1",
+      "x-amz-checksum-xxhash64": "Y2hlY2tzdW1feHhoYXNoNjQ=",
+      "x-amz-checksum-xxhash3": "Y2hlY2tzdW1feHhoYXNoMw==",
+      "x-amz-checksum-xxhash128": "Y2hlY2tzdW1feHhoYXNoMTI4",
+      "x-amz-checksum-type": "COMPOSITE",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "x-amz-version-id": "null",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-context": "value-ssekms_encryption_context",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-object-size": "37",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    ""
+  ],
+  "delete_object": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-delete-marker": "true",
+      "x-amz-version-id": "null",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    ""
+  ],
+  "delete_objects": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<DeleteObjectsOutput><Deleted><Key>value-key</Key><VersionId>null</VersionId><DeleteMarker>true</DeleteMarker><DeleteMarkerVersionId>value-delete_marker_version_id</DeleteMarkerVersionId></Deleted><Error><Key>value-key</Key><VersionId>null</VersionId><Code>value-code</Code><Message>value-message</Message></Error></DeleteObjectsOutput>"
+  ],
+  "copy_object": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-expiration": "value-expiration",
+      "x-amz-copy-source-version-id": "value-copy_source_version_id",
+      "x-amz-version-id": "null",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-context": "value-ssekms_encryption_context",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<CopyObjectResult><ETag>&quot;sample&quot;</ETag><LastModified>2025-03-04T05:06:07.123456789Z</LastModified><ChecksumType>COMPOSITE</ChecksumType><ChecksumCRC32>Y2hlY2tzdW1fY3JjMzI=</ChecksumCRC32><ChecksumCRC32C>Y2hlY2tzdW1fY3JjMzJj</ChecksumCRC32C><ChecksumCRC64NVME>Y2hlY2tzdW1fY3JjNjRudm1l</ChecksumCRC64NVME><ChecksumSHA1>Y2hlY2tzdW1fc2hhMQ==</ChecksumSHA1><ChecksumSHA256>Y2hlY2tzdW1fc2hhMjU2</ChecksumSHA256><ChecksumSHA512>Y2hlY2tzdW1fc2hhNTEy</ChecksumSHA512><ChecksumMD5>Y2hlY2tzdW1fbWQ1</ChecksumMD5><ChecksumXXHASH64>Y2hlY2tzdW1feHhoYXNoNjQ=</ChecksumXXHASH64><ChecksumXXHASH3>Y2hlY2tzdW1feHhoYXNoMw==</ChecksumXXHASH3><ChecksumXXHASH128>Y2hlY2tzdW1feHhoYXNoMTI4</ChecksumXXHASH128></CopyObjectResult>"
+  ],
+  "list_objects_v2": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<ListObjectsV2Output><IsTruncated>false</IsTruncated><Contents><Key>value-key</Key><LastModified>2025-03-04T05:06:07.123456789Z</LastModified><ETag>&quot;sample&quot;</ETag><ChecksumAlgorithm>SHA256</ChecksumAlgorithm><ChecksumType>COMPOSITE</ChecksumType><Size>37</Size><StorageClass>STANDARD_IA</StorageClass><Owner><DisplayName>value-display_name</DisplayName><ID>value-id</ID></Owner><RestoreStatus><IsRestoreInProgress>true</IsRestoreInProgress><RestoreExpiryDate>2025-03-04T05:06:07.123456789Z</RestoreExpiryDate></RestoreStatus></Contents><Name>value-name</Name><Prefix>value-prefix</Prefix><Delimiter>value-delimiter</Delimiter><MaxKeys>13</MaxKeys><CommonPrefixes><Prefix>value-prefix</Prefix></CommonPrefixes><EncodingType>url</EncodingType><KeyCount>1</KeyCount><ContinuationToken>value-continuation_token</ContinuationToken><NextContinuationToken>value-next_continuation_token</NextContinuationToken><StartAfter>value-start_after</StartAfter></ListObjectsV2Output>"
+  ],
+  "list_object_versions": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<ListObjectVersionsOutput><IsTruncated>false</IsTruncated><KeyMarker>value-key_marker</KeyMarker><VersionIdMarker>value-version_id_marker</VersionIdMarker><NextKeyMarker>value-next_key_marker</NextKeyMarker><NextVersionIdMarker>value-next_version_id_marker</NextVersionIdMarker><Version><ETag>&quot;sample&quot;</ETag><ChecksumAlgorithm>SHA256</ChecksumAlgorithm><ChecksumType>COMPOSITE</ChecksumType><Size>37</Size><StorageClass>STANDARD_IA</StorageClass><Key>value-key</Key><VersionId>null</VersionId><IsLatest>true</IsLatest><LastModified>2025-03-04T05:06:07.123456789Z</LastModified><Owner><DisplayName>value-display_name</DisplayName><ID>value-id</ID></Owner><RestoreStatus><IsRestoreInProgress>true</IsRestoreInProgress><RestoreExpiryDate>2025-03-04T05:06:07.123456789Z</RestoreExpiryDate></RestoreStatus></Version><DeleteMarker><Owner><DisplayName>value-display_name</DisplayName><ID>value-id</ID></Owner><Key>value-key</Key><VersionId>null</VersionId><IsLatest>true</IsLatest><LastModified>2025-03-04T05:06:07.123456789Z</LastModified></DeleteMarker><Name>value-name</Name><Prefix>value-prefix</Prefix><Delimiter>value-delimiter</Delimiter><MaxKeys>13</MaxKeys><CommonPrefixes><Prefix>value-prefix</Prefix></CommonPrefixes><EncodingType>url</EncodingType></ListObjectVersionsOutput>"
+  ],
+  "create_multipart_upload": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-abort-date": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "x-amz-abort-rule-id": "value-abort_rule_id",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-context": "value-ssekms_encryption_context",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-request-charged": "value-request_charged",
+      "x-amz-checksum-algorithm": "SHA256",
+      "x-amz-checksum-type": "COMPOSITE"
+    },
+    "<CreateMultipartUploadOutput><Bucket>value-bucket</Bucket><Key>value-key</Key><UploadId>value-upload_id</UploadId></CreateMultipartUploadOutput>"
+  ],
+  "upload_part": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "ETag": "\"sample\"",
+      "x-amz-checksum-crc32": "Y2hlY2tzdW1fY3JjMzI=",
+      "x-amz-checksum-crc32c": "Y2hlY2tzdW1fY3JjMzJj",
+      "x-amz-checksum-crc64nvme": "Y2hlY2tzdW1fY3JjNjRudm1l",
+      "x-amz-checksum-sha1": "Y2hlY2tzdW1fc2hhMQ==",
+      "x-amz-checksum-sha256": "Y2hlY2tzdW1fc2hhMjU2",
+      "x-amz-checksum-sha512": "Y2hlY2tzdW1fc2hhNTEy",
+      "x-amz-checksum-md5": "Y2hlY2tzdW1fbWQ1",
+      "x-amz-checksum-xxhash64": "Y2hlY2tzdW1feHhoYXNoNjQ=",
+      "x-amz-checksum-xxhash3": "Y2hlY2tzdW1feHhoYXNoMw==",
+      "x-amz-checksum-xxhash128": "Y2hlY2tzdW1feHhoYXNoMTI4",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    ""
+  ],
+  "upload_part_copy": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-copy-source-version-id": "value-copy_source_version_id",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "x-amz-server-side-encryption-customer-algorithm": "value-sse_customer_algorithm",
+      "x-amz-server-side-encryption-customer-key-MD5": "value-sse_customer_key_md5",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<CopyPartResult><ETag>&quot;sample&quot;</ETag><LastModified>2025-03-04T05:06:07.123456789Z</LastModified><ChecksumCRC32>Y2hlY2tzdW1fY3JjMzI=</ChecksumCRC32><ChecksumCRC32C>Y2hlY2tzdW1fY3JjMzJj</ChecksumCRC32C><ChecksumCRC64NVME>Y2hlY2tzdW1fY3JjNjRudm1l</ChecksumCRC64NVME><ChecksumSHA1>Y2hlY2tzdW1fc2hhMQ==</ChecksumSHA1><ChecksumSHA256>Y2hlY2tzdW1fc2hhMjU2</ChecksumSHA256><ChecksumSHA512>Y2hlY2tzdW1fc2hhNTEy</ChecksumSHA512><ChecksumMD5>Y2hlY2tzdW1fbWQ1</ChecksumMD5><ChecksumXXHASH64>Y2hlY2tzdW1feHhoYXNoNjQ=</ChecksumXXHASH64><ChecksumXXHASH3>Y2hlY2tzdW1feHhoYXNoMw==</ChecksumXXHASH3><ChecksumXXHASH128>Y2hlY2tzdW1feHhoYXNoMTI4</ChecksumXXHASH128></CopyPartResult>"
+  ],
+  "complete_multipart_upload": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-expiration": "value-expiration",
+      "x-amz-server-side-encryption": "value-server_side_encryption",
+      "x-amz-version-id": "null",
+      "x-amz-server-side-encryption-aws-kms-key-id": "value-ssekms_key_id",
+      "x-amz-server-side-encryption-bucket-key-enabled": "true",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<CompleteMultipartUploadOutput><Location>value-location</Location><Bucket>value-bucket</Bucket><Key>value-key</Key><ETag>&quot;sample&quot;</ETag><ChecksumCRC32>Y2hlY2tzdW1fY3JjMzI=</ChecksumCRC32><ChecksumCRC32C>Y2hlY2tzdW1fY3JjMzJj</ChecksumCRC32C><ChecksumCRC64NVME>Y2hlY2tzdW1fY3JjNjRudm1l</ChecksumCRC64NVME><ChecksumSHA1>Y2hlY2tzdW1fc2hhMQ==</ChecksumSHA1><ChecksumSHA256>Y2hlY2tzdW1fc2hhMjU2</ChecksumSHA256><ChecksumSHA512>Y2hlY2tzdW1fc2hhNTEy</ChecksumSHA512><ChecksumMD5>Y2hlY2tzdW1fbWQ1</ChecksumMD5><ChecksumXXHASH64>Y2hlY2tzdW1feHhoYXNoNjQ=</ChecksumXXHASH64><ChecksumXXHASH3>Y2hlY2tzdW1feHhoYXNoMw==</ChecksumXXHASH3><ChecksumXXHASH128>Y2hlY2tzdW1feHhoYXNoMTI4</ChecksumXXHASH128><ChecksumType>COMPOSITE</ChecksumType></CompleteMultipartUploadOutput>"
+  ],
+  "abort_multipart_upload": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    ""
+  ],
+  "put_object_tagging": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-version-id": "null"
+    },
+    ""
+  ],
+  "get_object_tagging": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-version-id": "null"
+    },
+    "<GetObjectTaggingOutput><TagSet><Tag><Key>value-key</Key><Value>value-value</Value></Tag></TagSet></GetObjectTaggingOutput>"
+  ],
+  "get_object_attributes": [
+    200,
+    {
+      "Content-Type": "application/xml",
+      "x-amz-delete-marker": "true",
+      "Last-Modified": "Tue, 04 Mar 2025 05:06:07 GMT",
+      "x-amz-version-id": "null",
+      "x-amz-request-charged": "value-request_charged"
+    },
+    "<GetObjectAttributesOutput><ETag>&quot;sample&quot;</ETag><Checksum><ChecksumCRC32>Y2hlY2tzdW1fY3JjMzI=</ChecksumCRC32><ChecksumCRC32C>Y2hlY2tzdW1fY3JjMzJj</ChecksumCRC32C><ChecksumCRC64NVME>Y2hlY2tzdW1fY3JjNjRudm1l</ChecksumCRC64NVME><ChecksumSHA1>Y2hlY2tzdW1fc2hhMQ==</ChecksumSHA1><ChecksumSHA256>Y2hlY2tzdW1fc2hhMjU2</ChecksumSHA256><ChecksumSHA512>Y2hlY2tzdW1fc2hhNTEy</ChecksumSHA512><ChecksumMD5>Y2hlY2tzdW1fbWQ1</ChecksumMD5><ChecksumXXHASH64>Y2hlY2tzdW1feHhoYXNoNjQ=</ChecksumXXHASH64><ChecksumXXHASH3>Y2hlY2tzdW1feHhoYXNoMw==</ChecksumXXHASH3><ChecksumXXHASH128>Y2hlY2tzdW1feHhoYXNoMTI4</ChecksumXXHASH128><ChecksumType>COMPOSITE</ChecksumType></Checksum><ObjectParts><PartsCount>9</PartsCount><PartNumberMarker>2</PartNumberMarker><NextPartNumberMarker>4</NextPartNumberMarker><MaxParts>5</MaxParts><IsTruncated>false</IsTruncated><Part><PartNumber>3</PartNumber><Size>37</Size><ChecksumCRC32>Y2hlY2tzdW1fY3JjMzI=</ChecksumCRC32><ChecksumCRC32C>Y2hlY2tzdW1fY3JjMzJj</ChecksumCRC32C><ChecksumCRC64NVME>Y2hlY2tzdW1fY3JjNjRudm1l</ChecksumCRC64NVME><ChecksumSHA1>Y2hlY2tzdW1fc2hhMQ==</ChecksumSHA1><ChecksumSHA256>Y2hlY2tzdW1fc2hhMjU2</ChecksumSHA256><ChecksumSHA512>Y2hlY2tzdW1fc2hhNTEy</ChecksumSHA512><ChecksumMD5>Y2hlY2tzdW1fbWQ1</ChecksumMD5><ChecksumXXHASH64>Y2hlY2tzdW1feHhoYXNoNjQ=</ChecksumXXHASH64><ChecksumXXHASH3>Y2hlY2tzdW1feHhoYXNoMw==</ChecksumXXHASH3><ChecksumXXHASH128>Y2hlY2tzdW1feHhoYXNoMTI4</ChecksumXXHASH128></Part></ObjectParts><StorageClass>STANDARD_IA</StorageClass><ObjectSize>407</ObjectSize></GetObjectAttributesOutput>"
+  ]
+}

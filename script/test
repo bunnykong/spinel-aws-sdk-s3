@@ -20,4 +20,5 @@ Dir.mktmpdir("s3pkg-unit-") do |dir|
     print actual
   end
 end
-exec(ruby, File.join(root, "test/support/loopback.rb"))
+abort "loopback checks failed" unless system(ruby, File.join(root, "test/support/loopback.rb"))
+exec(ruby, File.join(root, "oracle/conformance.rb"))

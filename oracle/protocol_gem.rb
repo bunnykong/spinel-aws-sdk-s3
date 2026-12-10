@@ -11,3 +11,4 @@ def client(attempts)
 end
 
 ProtocolCases.common(client(1), client(3))
+ProtocolCases.download_failures(client(1), ENV.fetch("S3_TEST_DIR"))

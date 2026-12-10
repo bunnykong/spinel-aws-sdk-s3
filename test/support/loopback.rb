@@ -13,7 +13,7 @@ class ScriptedPeer
     @uploads = []
   end
 
-  def exercise(command, dir, package)
+  def exercise(command, dir)
     endpoint = "http://127.0.0.1:#{@listener.local_address.ip_port}"
     env = {"S3_TEST_ENDPOINT" => endpoint, "S3_TEST_DIR" => dir, "NO_PROXY" => "127.0.0.1", "no_proxy" => "127.0.0.1"}
     worker = Thread.new do
@@ -32,7 +32,7 @@ class ScriptedPeer
     raise "protocol client failed: #{err.lines.first(4).join}" unless ok.success?
     counts = {"attributes" => 1, "checksums" => 1, "denied" => 1, "condition" => 1, "embedded-copy" => 1, "embedded-part" => 1, "embedded-complete" => 1,
               "once" => 1, "unavailable" => 2, "throttled" => 2, "disconnect" => 2, "resend" => 2, "plain" => 1, "orchard" => 1}
-    counts.merge!("truncated-file" => 3, "truncated-block" => 1, "caller-error" => 1, "redirect" => 1) if package
+    counts.merge!("truncated-file" => 1, "truncated-block" => 1, "caller-error" => 1, "redirect" => 1)
     raise "attempt counts differ: #{@counts.inspect}" unless @counts == counts
     raise "upload replay differs" unless @uploads == ["body\0" * 817] * 2
     out.lines.map { |line| JSON.parse(line) }
@@ -114,11 +114,14 @@ if $PROGRAM_NAME == __FILE__
   Dir.mktmpdir("s3pkg-protocol-") do |dir|
     bin = File.join(dir, "protocol")
     raise "Spinel build failed" unless system(ENV.fetch("SPINEL", "spinel"), "-I" + root, runner, "-o", bin)
-    rows = [[RbConfig.ruby, "-I" + root, runner], [bin]].map { |cmd| ScriptedPeer.new.exercise(cmd, dir, true) }
+    rows = [[RbConfig.ruby, "-I" + root, runner], [bin]].map { |cmd| ScriptedPeer.new.exercise(cmd, dir) }
     raise "CRuby and Spinel protocol results differ" unless rows[0] == rows[1]
     if ARGV.include?("--gem")
-      gem = ScriptedPeer.new.exercise([RbConfig.ruby, File.join(root, "oracle/protocol_gem.rb")], dir, false)
-      raise "SDK and package protocol results differ: #{[gem, rows[0]].inspect}" unless gem == rows[0].first(gem.length)
+      gem = ScriptedPeer.new.exercise([RbConfig.ruby, File.join(root, "oracle/protocol_gem.rb")], dir)
+      unless gem == rows[0]
+        index = (0...[gem.size, rows[0].size].max).find { |n| gem[n] != rows[0][n] }
+        raise "protocol row #{index} differs: #{[gem[index], rows[0][index]].inspect}"
+      end
     end
     puts "Loopback protocol cases passed on #{ARGV.include?('--gem') ? 'three runtimes' : 'CRuby and Spinel'}"
   end

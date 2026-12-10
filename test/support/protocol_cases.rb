@@ -66,7 +66,7 @@ module ProtocolCases
     rescue Seahorse::Client::NetworkingError
       failed = true
     end
-    raise "partial file became visible" unless failed && File.binread(target) == "prior bytes"
+    raise "missing partial file" unless failed && File.binread(target) == "half"
 
     received = "".b
     begin
@@ -78,8 +78,8 @@ module ProtocolCases
     begin
       client.get_object(bucket: "orchard", key: "caller-error") { |_chunk| raise IOError, "caller stopped" }
       raise "lost caller exception"
-    rescue IOError => error
-      raise unless error.message == "caller stopped"
+    rescue Aws::S3::Plugins::NonRetryableStreamingError => error
+      raise unless error.original_error.message == "caller stopped"
     end
     begin
       client.get_object(bucket: "orchard", key: "redirect")

@@ -37,9 +37,11 @@ end
 
 class RecordingClient < Aws::S3::Client
   def initialize
-    super(region: SigningCases::REGION, endpoint: SigningCases::ENDPOINT, credentials: SigningCases.credentials)
+    super(region: SigningCases::REGION, endpoint: SigningCases::ENDPOINT, force_path_style: true,
+          request_checksum_calculation: "when_required", response_checksum_validation: "when_required",
+          credentials: SigningCases.credentials)
     @signer = RecordingSigner.new(SigningCases::REGION, SigningCases.credentials)
-    @transport = LocalTransport.new(@signer, 1, 1, 1, nil)
+    @transport = LocalTransport.new(@signer, config)
   end
 end
 

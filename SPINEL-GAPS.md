@@ -73,3 +73,26 @@ Tempfile.create('range') do |src|
   end
 end
 ```
+
+## 6. File cursor after a streamed HTTP upload
+
+The same six bytes reached a loopback peer on CRuby and Spinel. After the response arrived,
+CRuby printed `[6, ""]` and Spinel printed `[0, "sample"]`. The fixture file contains `sample`.
+`CURSOR_ENDPOINT` supplies the loopback peer's port. The transport temporarily seeks the caller's regular
+file to the transmitted length after receiving response headers. Retries rewind before sending.
+
+```ruby
+require "net/http"
+File.open(ENV.fetch("CURSOR_FILE"), "rb") do |io|
+  io.pread(io.size, 0)
+  io.rewind
+  request = Net::HTTP::Put.new("/bytes-cursor")
+  request["content-length"] = io.size.to_s
+  request.body_stream = io
+  Net::HTTP.new("127.0.0.1", URI(ENV.fetch("CURSOR_ENDPOINT")).port, nil).request(request) { |r| r.read_body {} }
+  p [io.pos, io.read]
+end
+```
+
+Spinel also rejects subclasses of `File`. A ranged path download uses a managed wrapper around its
+own file handle. The open, closed and removal states are exercised by the streaming tests.

@@ -57,7 +57,8 @@ module Aws
       end
 
       def authorize(method, path, pairs, headers, payload_hash, time)
-        stamp = time.utc.strftime("%Y%m%dT%H%M%SZ")
+        raise Aws::Errors::MissingCredentialsError, "missing credentials for signing" unless @credentials.set?
+        stamp = time.getutc.strftime("%Y%m%dT%H%M%SZ")
         headers["x-amz-date"] = stamp
         headers["x-amz-content-sha256"] = payload_hash
         token = @credentials.session_token
@@ -70,8 +71,9 @@ module Aws
       end
 
       def presign(method, path, pairs, headers, expires, time)
+        raise Aws::Sigv4::Errors::MissingCredentialsError, "missing credentials for presigning" unless @credentials.set?
         raise ArgumentError, "expires_in must be between 1 and 604800 seconds" unless expires.is_a?(Integer) && (1..604800).cover?(expires)
-        stamp = time.utc.strftime("%Y%m%dT%H%M%SZ")
+        stamp = time.getutc.strftime("%Y%m%dT%H%M%SZ")
         fields = [["X-Amz-Algorithm", ALGORITHM], ["X-Amz-Credential", @credentials.access_key_id + "/" + scope(stamp)],
                   ["X-Amz-Date", stamp], ["X-Amz-Expires", expires.to_s]]
         token = @credentials.session_token

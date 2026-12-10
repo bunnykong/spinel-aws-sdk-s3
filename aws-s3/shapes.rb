@@ -5,25 +5,25 @@ module Aws
   module S3
     module Shapes
       Member = Struct.new(:name, :location, :wire, :type, :shape, :required, :format)
-      Operation = Struct.new(:verb, :uri, :input, :output, :input_payload, :output_payload, :tokens, :more, :pager)
+      Operation = Struct.new(:verb, :uri, :input, :output, :input_payload, :output_payload, :tokens, :more, :pager, :upload_checksum, :download_checksum)
 
       OPERATIONS = {
-        head_object: Operation.new("HEAD", "/{Key+}", :HeadObjectRequest, :HeadObjectOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        get_object: Operation.new("GET", "/{Key+}", :GetObjectRequest, :GetObjectOutput, nil, :body, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        put_object: Operation.new("PUT", "/{Key+}", :PutObjectRequest, :PutObjectOutput, :body, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        delete_object: Operation.new("DELETE", "/{Key+}", :DeleteObjectRequest, :DeleteObjectOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        delete_objects: Operation.new("POST", "/?delete", :DeleteObjectsRequest, :DeleteObjectsOutput, :delete, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        copy_object: Operation.new("PUT", "/{Key+}", :CopyObjectRequest, :CopyObjectOutput, nil, :copy_object_result, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        list_objects_v2: Operation.new("GET", "/?list-type=2", :ListObjectsV2Request, :ListObjectsV2Output, nil, nil, {next_continuation_token: :continuation_token}, nil, [:each_page, :next_page?, :next_page, :each]),
-        list_object_versions: Operation.new("GET", "/?versions", :ListObjectVersionsRequest, :ListObjectVersionsOutput, nil, nil, {next_key_marker: :key_marker, next_version_id_marker: :version_id_marker}, :is_truncated, [:each_page, :next_page?, :next_page, :each]),
-        create_multipart_upload: Operation.new("POST", "/{Key+}?uploads", :CreateMultipartUploadRequest, :CreateMultipartUploadOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        upload_part: Operation.new("PUT", "/{Key+}", :UploadPartRequest, :UploadPartOutput, :body, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        upload_part_copy: Operation.new("PUT", "/{Key+}", :UploadPartCopyRequest, :UploadPartCopyOutput, nil, :copy_part_result, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        complete_multipart_upload: Operation.new("POST", "/{Key+}", :CompleteMultipartUploadRequest, :CompleteMultipartUploadOutput, :multipart_upload, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        abort_multipart_upload: Operation.new("DELETE", "/{Key+}", :AbortMultipartUploadRequest, :AbortMultipartUploadOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        put_object_tagging: Operation.new("PUT", "/{Key+}?tagging", :PutObjectTaggingRequest, :PutObjectTaggingOutput, :tagging, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        get_object_tagging: Operation.new("GET", "/{Key+}?tagging", :GetObjectTaggingRequest, :GetObjectTaggingOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
-        get_object_attributes: Operation.new("GET", "/{Key+}?attributes", :GetObjectAttributesRequest, :GetObjectAttributesOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each]),
+        head_object: Operation.new("HEAD", "/{Key+}", :HeadObjectRequest, :HeadObjectOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        get_object: Operation.new("GET", "/{Key+}", :GetObjectRequest, :GetObjectOutput, nil, :body, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, :checksum_mode),
+        put_object: Operation.new("PUT", "/{Key+}", :PutObjectRequest, :PutObjectOutput, :body, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], :checksum_algorithm, nil),
+        delete_object: Operation.new("DELETE", "/{Key+}", :DeleteObjectRequest, :DeleteObjectOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        delete_objects: Operation.new("POST", "/?delete", :DeleteObjectsRequest, :DeleteObjectsOutput, :delete, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], :checksum_algorithm, nil),
+        copy_object: Operation.new("PUT", "/{Key+}", :CopyObjectRequest, :CopyObjectOutput, nil, :copy_object_result, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        list_objects_v2: Operation.new("GET", "/?list-type=2", :ListObjectsV2Request, :ListObjectsV2Output, nil, nil, {next_continuation_token: :continuation_token}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        list_object_versions: Operation.new("GET", "/?versions", :ListObjectVersionsRequest, :ListObjectVersionsOutput, nil, nil, {next_key_marker: :key_marker, next_version_id_marker: :version_id_marker}, :is_truncated, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        create_multipart_upload: Operation.new("POST", "/{Key+}?uploads", :CreateMultipartUploadRequest, :CreateMultipartUploadOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        upload_part: Operation.new("PUT", "/{Key+}", :UploadPartRequest, :UploadPartOutput, :body, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], :checksum_algorithm, nil),
+        upload_part_copy: Operation.new("PUT", "/{Key+}", :UploadPartCopyRequest, :UploadPartCopyOutput, nil, :copy_part_result, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        complete_multipart_upload: Operation.new("POST", "/{Key+}", :CompleteMultipartUploadRequest, :CompleteMultipartUploadOutput, :multipart_upload, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        abort_multipart_upload: Operation.new("DELETE", "/{Key+}", :AbortMultipartUploadRequest, :AbortMultipartUploadOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        put_object_tagging: Operation.new("PUT", "/{Key+}?tagging", :PutObjectTaggingRequest, :PutObjectTaggingOutput, :tagging, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], :checksum_algorithm, nil),
+        get_object_tagging: Operation.new("GET", "/{Key+}?tagging", :GetObjectTaggingRequest, :GetObjectTaggingOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
+        get_object_attributes: Operation.new("GET", "/{Key+}?attributes", :GetObjectAttributesRequest, :GetObjectAttributesOutput, nil, nil, {}, nil, [:each_page, :next_page?, :next_page, :each], nil, nil),
       }.freeze
 
       MEMBERS = {
@@ -788,81 +788,85 @@ module Aws
       MAPS = {
         Metadata: [Member.new(nil, :body, nil, :string, :MetadataKey, false, nil), Member.new(nil, :body, nil, :string, :MetadataValue, false, nil)],
       }.freeze
+      LEGACY_FIPS_HOSTS = {"fips-ca-central-1" => "s3-fips.ca-central-1.amazonaws.com", "fips-ca-west-1" => "s3-fips.ca-west-1.amazonaws.com", "fips-us-east-1" => "s3-fips.us-east-1.amazonaws.com", "fips-us-east-2" => "s3-fips.us-east-2.amazonaws.com", "fips-us-gov-east-1" => "s3-fips.us-gov-east-1.amazonaws.com", "fips-us-gov-west-1" => "s3-fips.us-gov-west-1.amazonaws.com", "fips-us-iso-east-1" => "s3-fips.us-iso-east-1.c2s.ic.gov", "fips-us-iso-west-1" => "s3-fips.us-iso-west-1.c2s.ic.gov", "fips-us-isob-east-1" => "s3-fips.us-isob-east-1.sc2s.sgov.gov", "fips-us-west-1" => "s3-fips.us-west-1.amazonaws.com", "fips-us-west-2" => "s3-fips.us-west-2.amazonaws.com"}.freeze
       BODYLESS_ERRORS = {302 => "MovedTemporarily", 304 => "NotModified", 400 => "BadRequest", 403 => "Forbidden", 404 => "NotFound", 412 => "PreconditionFailed", 413 => "RequestEntityTooLarge"}.freeze
       OUTPUT_FIELDS = [:abort_date, :abort_rule_id, :accept_ranges, :archive_status, :body, :bucket, :bucket_key_enabled, :cache_control, :checksum, :checksum_algorithm, :checksum_crc32, :checksum_crc32c, :checksum_crc64nvme, :checksum_md5, :checksum_sha1, :checksum_sha256, :checksum_sha512, :checksum_type, :checksum_xxhash128, :checksum_xxhash3, :checksum_xxhash64, :common_prefixes, :content_disposition, :content_encoding, :content_language, :content_length, :content_range, :content_type, :contents, :continuation_token, :copy_object_result, :copy_part_result, :copy_source_version_id, :delete_marker, :delete_markers, :deleted, :delimiter, :encoding_type, :errors, :etag, :expiration, :expires, :expires_string, :is_truncated, :key, :key_count, :key_marker, :last_modified, :location, :max_keys, :metadata, :missing_meta, :name, :next_continuation_token, :next_key_marker, :next_version_id_marker, :object_lock_legal_hold_status, :object_lock_mode, :object_lock_retain_until_date, :object_parts, :object_size, :parts_count, :prefix, :replication_status, :request_charged, :restore, :server_side_encryption, :size, :sse_customer_algorithm, :sse_customer_key_md5, :ssekms_encryption_context, :ssekms_key_id, :start_after, :storage_class, :tag_count, :tag_set, :upload_id, :version_id, :version_id_marker, :versions, :website_redirect_location].freeze
+      THROTTLE_CODES = ["BandwidthLimitExceeded", "EC2ThrottledException", "LimitExceededException", "PriorRequestNotComplete", "ProvisionedThroughputExceededException", "RequestLimitExceeded", "RequestThrottled", "RequestThrottledException", "SlowDown", "ThrottledException", "Throttling", "ThrottlingException", "TooManyRequestsException", "TransactionInProgressException"].freeze
+      NETWORK_CODES = ["IDPCommunicationError", "InternalError", "RequestTimeout", "RequestTimeoutException"].freeze
+      CLOCK_ERRORS = ["AuthFailure", "InvalidSignatureException", "RequestExpired", "RequestInTheFuture", "RequestTimeTooSkewed", "SignatureDoesNotMatch"].freeze
       RETRY_CODES = ["BadDigest", "BandwidthLimitExceeded", "CRC32CheckFailed", "EC2ThrottledException", "IDPCommunicationError", "InternalError", "LimitExceededException", "PriorRequestNotComplete", "ProvisionedThroughputExceededException", "RequestLimitExceeded", "RequestThrottled", "RequestThrottledException", "RequestTimeout", "RequestTimeoutException", "SlowDown", "ThrottledException", "Throttling", "ThrottlingException", "TooManyRequestsException", "TransactionInProgressException"].freeze
       UNSIGNED_HEADERS = ["accept", "amz-sdk-request", "cache-control", "content-length", "expect", "from", "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "if-range", "max-forwards", "pragma", "proxy-authorization", "referer", "te", "user-agent"].freeze
       ERROR_CODES = %w[
         AccessDenied AccountProblem AllAccessDisabled AmbiguousGrantByEmailAddress AnnotationLimitExceeded AnnotationNameTooLong
-        AuthorizationHeaderMalformed BadDigest BadRequest BandwidthLimitExceeded BucketAlreadyExists BucketAlreadyOwnedByYou
-        BucketNotEmpty CRC32CheckFailed ConditionalRequestConflict CredentialsNotSupported CrossLocationLoggingProhibited EC2ThrottledException
-        EncryptionTypeMismatch EntityTooLarge EntityTooSmall ExpiredToken Forbidden Http300Error
-        Http301Error Http302Error Http303Error Http304Error Http305Error Http306Error
-        Http307Error Http308Error Http309Error Http310Error Http311Error Http312Error
-        Http313Error Http314Error Http315Error Http316Error Http317Error Http318Error
-        Http319Error Http320Error Http321Error Http322Error Http323Error Http324Error
-        Http325Error Http326Error Http327Error Http328Error Http329Error Http330Error
-        Http331Error Http332Error Http333Error Http334Error Http335Error Http336Error
-        Http337Error Http338Error Http339Error Http340Error Http341Error Http342Error
-        Http343Error Http344Error Http345Error Http346Error Http347Error Http348Error
-        Http349Error Http350Error Http351Error Http352Error Http353Error Http354Error
-        Http355Error Http356Error Http357Error Http358Error Http359Error Http360Error
-        Http361Error Http362Error Http363Error Http364Error Http365Error Http366Error
-        Http367Error Http368Error Http369Error Http370Error Http371Error Http372Error
-        Http373Error Http374Error Http375Error Http376Error Http377Error Http378Error
-        Http379Error Http380Error Http381Error Http382Error Http383Error Http384Error
-        Http385Error Http386Error Http387Error Http388Error Http389Error Http390Error
-        Http391Error Http392Error Http393Error Http394Error Http395Error Http396Error
-        Http397Error Http398Error Http399Error Http400Error Http401Error Http402Error
-        Http403Error Http404Error Http405Error Http406Error Http407Error Http408Error
-        Http409Error Http410Error Http411Error Http412Error Http413Error Http414Error
-        Http415Error Http416Error Http417Error Http418Error Http419Error Http420Error
-        Http421Error Http422Error Http423Error Http424Error Http425Error Http426Error
-        Http427Error Http428Error Http429Error Http430Error Http431Error Http432Error
-        Http433Error Http434Error Http435Error Http436Error Http437Error Http438Error
-        Http439Error Http440Error Http441Error Http442Error Http443Error Http444Error
-        Http445Error Http446Error Http447Error Http448Error Http449Error Http450Error
-        Http451Error Http452Error Http453Error Http454Error Http455Error Http456Error
-        Http457Error Http458Error Http459Error Http460Error Http461Error Http462Error
-        Http463Error Http464Error Http465Error Http466Error Http467Error Http468Error
-        Http469Error Http470Error Http471Error Http472Error Http473Error Http474Error
-        Http475Error Http476Error Http477Error Http478Error Http479Error Http480Error
-        Http481Error Http482Error Http483Error Http484Error Http485Error Http486Error
-        Http487Error Http488Error Http489Error Http490Error Http491Error Http492Error
-        Http493Error Http494Error Http495Error Http496Error Http497Error Http498Error
-        Http499Error Http500Error Http501Error Http502Error Http503Error Http504Error
-        Http505Error Http506Error Http507Error Http508Error Http509Error Http510Error
-        Http511Error Http512Error Http513Error Http514Error Http515Error Http516Error
-        Http517Error Http518Error Http519Error Http520Error Http521Error Http522Error
-        Http523Error Http524Error Http525Error Http526Error Http527Error Http528Error
-        Http529Error Http530Error Http531Error Http532Error Http533Error Http534Error
-        Http535Error Http536Error Http537Error Http538Error Http539Error Http540Error
-        Http541Error Http542Error Http543Error Http544Error Http545Error Http546Error
-        Http547Error Http548Error Http549Error Http550Error Http551Error Http552Error
-        Http553Error Http554Error Http555Error Http556Error Http557Error Http558Error
-        Http559Error Http560Error Http561Error Http562Error Http563Error Http564Error
-        Http565Error Http566Error Http567Error Http568Error Http569Error Http570Error
-        Http571Error Http572Error Http573Error Http574Error Http575Error Http576Error
-        Http577Error Http578Error Http579Error Http580Error Http581Error Http582Error
-        Http583Error Http584Error Http585Error Http586Error Http587Error Http588Error
-        Http589Error Http590Error Http591Error Http592Error Http593Error Http594Error
-        Http595Error Http596Error Http597Error Http598Error Http599Error IDPCommunicationError
-        IdempotencyParameterMismatch IllegalVersioningConfigurationException IncompleteBody IncorrectNumberOfFilesInPostRequest InlineDataTooLarge InternalError
-        InvalidAccessKeyId InvalidAddressingHeader InvalidAnnotationName InvalidArgument InvalidBucketName InvalidBucketState
-        InvalidDigest InvalidEncryptionAlgorithmError InvalidLocationConstraint InvalidObjectState InvalidPart InvalidPartOrder
-        InvalidPayer InvalidPolicyDocument InvalidPrefix InvalidRange InvalidRequest InvalidSOAPRequest
-        InvalidSecurity InvalidStorageClass InvalidTag InvalidTargetBucketForLogging InvalidToken InvalidURI
-        InvalidWriteOffset KeyTooLongError LimitExceededException MalformedACLError MalformedPOSTRequest MalformedXML
-        MaxMessageLengthExceeded MaxPostPreDataLengthExceededError MetadataTooLarge MethodNotAllowed MissingAttachment MissingContentLength
-        MissingRequestBodyError MissingSecurityElement MissingSecurityHeader MovedTemporarily NoLoggingStatusForKey NoSuchAnnotation
-        NoSuchBucket NoSuchBucketPolicy NoSuchKey NoSuchLifecycleConfiguration NoSuchUpload NoSuchVersion
-        NotFound NotImplemented NotModified NotSignedUp ObjectAlreadyInActiveTierError ObjectNotInActiveTierError
-        OperationAborted PermanentRedirect PreconditionFailed PriorRequestNotComplete ProvisionedThroughputExceededException Redirect
-        RequestEntityTooLarge RequestIsNotMultiPartContent RequestLimitExceeded RequestThrottled RequestThrottledException RequestTimeTooSkewed
-        RequestTimeout RequestTimeoutException RequestTorrentOfBucketError RestoreAlreadyInProgress ServiceUnavailable SignatureDoesNotMatch
-        SlowDown TemporaryRedirect ThrottledException Throttling ThrottlingException TokenRefreshRequired
-        TooManyBuckets TooManyParts TooManyRequestsException TransactionInProgressException UnexpectedContent UnresolvableGrantByEmailAddress
-        UnsupportedMediaType UserKeyMustBeSpecified
+        AuthFailure AuthorizationHeaderMalformed BadDigest BadRequest BandwidthLimitExceeded BucketAlreadyExists
+        BucketAlreadyOwnedByYou BucketNotEmpty CRC32CheckFailed ConditionalRequestConflict CredentialsNotSupported CrossLocationLoggingProhibited
+        EC2ThrottledException EncryptionTypeMismatch EntityTooLarge EntityTooSmall ExpiredToken Forbidden
+        Http300Error Http301Error Http302Error Http303Error Http304Error Http305Error
+        Http306Error Http307Error Http308Error Http309Error Http310Error Http311Error
+        Http312Error Http313Error Http314Error Http315Error Http316Error Http317Error
+        Http318Error Http319Error Http320Error Http321Error Http322Error Http323Error
+        Http324Error Http325Error Http326Error Http327Error Http328Error Http329Error
+        Http330Error Http331Error Http332Error Http333Error Http334Error Http335Error
+        Http336Error Http337Error Http338Error Http339Error Http340Error Http341Error
+        Http342Error Http343Error Http344Error Http345Error Http346Error Http347Error
+        Http348Error Http349Error Http350Error Http351Error Http352Error Http353Error
+        Http354Error Http355Error Http356Error Http357Error Http358Error Http359Error
+        Http360Error Http361Error Http362Error Http363Error Http364Error Http365Error
+        Http366Error Http367Error Http368Error Http369Error Http370Error Http371Error
+        Http372Error Http373Error Http374Error Http375Error Http376Error Http377Error
+        Http378Error Http379Error Http380Error Http381Error Http382Error Http383Error
+        Http384Error Http385Error Http386Error Http387Error Http388Error Http389Error
+        Http390Error Http391Error Http392Error Http393Error Http394Error Http395Error
+        Http396Error Http397Error Http398Error Http399Error Http400Error Http401Error
+        Http402Error Http403Error Http404Error Http405Error Http406Error Http407Error
+        Http408Error Http409Error Http410Error Http411Error Http412Error Http413Error
+        Http414Error Http415Error Http416Error Http417Error Http418Error Http419Error
+        Http420Error Http421Error Http422Error Http423Error Http424Error Http425Error
+        Http426Error Http427Error Http428Error Http429Error Http430Error Http431Error
+        Http432Error Http433Error Http434Error Http435Error Http436Error Http437Error
+        Http438Error Http439Error Http440Error Http441Error Http442Error Http443Error
+        Http444Error Http445Error Http446Error Http447Error Http448Error Http449Error
+        Http450Error Http451Error Http452Error Http453Error Http454Error Http455Error
+        Http456Error Http457Error Http458Error Http459Error Http460Error Http461Error
+        Http462Error Http463Error Http464Error Http465Error Http466Error Http467Error
+        Http468Error Http469Error Http470Error Http471Error Http472Error Http473Error
+        Http474Error Http475Error Http476Error Http477Error Http478Error Http479Error
+        Http480Error Http481Error Http482Error Http483Error Http484Error Http485Error
+        Http486Error Http487Error Http488Error Http489Error Http490Error Http491Error
+        Http492Error Http493Error Http494Error Http495Error Http496Error Http497Error
+        Http498Error Http499Error Http500Error Http501Error Http502Error Http503Error
+        Http504Error Http505Error Http506Error Http507Error Http508Error Http509Error
+        Http510Error Http511Error Http512Error Http513Error Http514Error Http515Error
+        Http516Error Http517Error Http518Error Http519Error Http520Error Http521Error
+        Http522Error Http523Error Http524Error Http525Error Http526Error Http527Error
+        Http528Error Http529Error Http530Error Http531Error Http532Error Http533Error
+        Http534Error Http535Error Http536Error Http537Error Http538Error Http539Error
+        Http540Error Http541Error Http542Error Http543Error Http544Error Http545Error
+        Http546Error Http547Error Http548Error Http549Error Http550Error Http551Error
+        Http552Error Http553Error Http554Error Http555Error Http556Error Http557Error
+        Http558Error Http559Error Http560Error Http561Error Http562Error Http563Error
+        Http564Error Http565Error Http566Error Http567Error Http568Error Http569Error
+        Http570Error Http571Error Http572Error Http573Error Http574Error Http575Error
+        Http576Error Http577Error Http578Error Http579Error Http580Error Http581Error
+        Http582Error Http583Error Http584Error Http585Error Http586Error Http587Error
+        Http588Error Http589Error Http590Error Http591Error Http592Error Http593Error
+        Http594Error Http595Error Http596Error Http597Error Http598Error Http599Error
+        IDPCommunicationError IdempotencyParameterMismatch IllegalVersioningConfigurationException IncompleteBody IncorrectNumberOfFilesInPostRequest InlineDataTooLarge
+        InternalError InvalidAccessKeyId InvalidAddressingHeader InvalidAnnotationName InvalidArgument InvalidBucketName
+        InvalidBucketState InvalidDigest InvalidEncryptionAlgorithmError InvalidLocationConstraint InvalidObjectState InvalidPart
+        InvalidPartOrder InvalidPayer InvalidPolicyDocument InvalidPrefix InvalidRange InvalidRequest
+        InvalidSOAPRequest InvalidSecurity InvalidSignatureException InvalidStorageClass InvalidTag InvalidTargetBucketForLogging
+        InvalidToken InvalidURI InvalidWriteOffset KeyTooLongError LimitExceededException MalformedACLError
+        MalformedPOSTRequest MalformedXML MaxMessageLengthExceeded MaxPostPreDataLengthExceededError MetadataTooLarge MethodNotAllowed
+        MissingAttachment MissingContentLength MissingRequestBodyError MissingSecurityElement MissingSecurityHeader MovedTemporarily
+        NoLoggingStatusForKey NoSuchAnnotation NoSuchBucket NoSuchBucketPolicy NoSuchKey NoSuchLifecycleConfiguration
+        NoSuchUpload NoSuchVersion NotFound NotImplemented NotModified NotSignedUp
+        ObjectAlreadyInActiveTierError ObjectNotInActiveTierError OperationAborted PermanentRedirect PreconditionFailed PriorRequestNotComplete
+        ProvisionedThroughputExceededException Redirect RequestEntityTooLarge RequestExpired RequestInTheFuture RequestIsNotMultiPartContent
+        RequestLimitExceeded RequestThrottled RequestThrottledException RequestTimeTooSkewed RequestTimeout RequestTimeoutException
+        RequestTorrentOfBucketError RestoreAlreadyInProgress ServiceUnavailable SignatureDoesNotMatch SlowDown TemporaryRedirect
+        ThrottledException Throttling ThrottlingException TokenRefreshRequired TooManyBuckets TooManyParts
+        TooManyRequestsException TransactionInProgressException UnexpectedContent UnresolvableGrantByEmailAddress UnsupportedMediaType UserKeyMustBeSpecified
       ].freeze
     end
   end

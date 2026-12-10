@@ -20,7 +20,7 @@ module Scenarios
         rescue Seahorse::Client::NetworkingError => error
           retained = c.head_object(bucket: bucket, key: "writes/bytes")
           check("positioned upload preserved current version", retained.version_id == r.version_id)
-          row("positioned IO", [error.class.name, retained.etag])
+          row("positioned IO", [error.class.name, retained.etag, io.pos, io.read])
         end
       end
     end

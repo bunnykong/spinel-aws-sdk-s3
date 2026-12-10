@@ -1,135 +1,201 @@
 # frozen_string_literal: true
 
 require "time"
+require "rexml/document"
 
 module Aws
+  module PageableResponse
+    class LastPageError < RuntimeError
+      attr_reader :response
+
+      def initialize(response)
+        @response = response
+        super("unable to fetch next page, end of results reached")
+      end
+    end
+  end
+
+  module Structure
+    def key?(name)
+      !self[name].nil?
+    end
+
+    def empty? = values.compact.empty?
+
+    def to_h
+      fields = {}
+      each_pair do |key, value|
+        fields[key] = Aws::Structure.unwrap(value) unless value.nil?
+      end
+      fields
+    end
+    alias to_hash to_h
+
+    def self.unwrap(value)
+      case value
+      when Struct then value.to_h
+      when Array then value.map { |entry| unwrap(entry) }
+      when Hash then value.transform_values { |entry| unwrap(entry) }
+      else value
+      end
+    end
+  end
+
   module S3
     HttpResponse = Struct.new(:status_code, :headers, :body, :root)
-    Context = Struct.new(:http_response)
+    Context = Struct.new(:http_response, :params, :operation_name, :client)
 
-    module Checksums
-      NAMES = {
-        checksum_crc32: "CRC32", checksum_crc32c: "CRC32C", checksum_crc64nvme: "CRC64NVME",
-        checksum_sha1: "SHA1", checksum_sha256: "SHA256", checksum_sha512: "SHA512", checksum_md5: "MD5",
-        checksum_xxhash64: "XXHASH64", checksum_xxhash3: "XXHASH3", checksum_xxhash128: "XXHASH128"
-      }.freeze
+    module Results
+      def self.decode(op, wire, params)
+        # The S3 plugin asks for URL encoding on version listings and decodes
+        # only its own request. An explicit encoding belongs to the caller.
+        decode_keys = op.output == :ListObjectVersionsOutput && !params[:encoding_type]
+        values = {}
+        Shapes::MEMBERS.fetch(op.output).each do |key, ref|
+          value = case ref.location
+                  when :headers
+                    prefix = ref.wire.downcase
+                    metadata = {}
+                    wire.headers.each { |k, v| metadata[k.delete_prefix(prefix)] = v if k.start_with?(prefix) }
+                    metadata
+                  when :header
+                    header_value(ref, wire.headers[ref.wire.downcase])
+                  else
+                    if key == op.output_payload
+                      ref.type == :blob ? wire.body : structure(ref.shape, wire.root, decode_keys)
+                    else
+                      xml_member(ref, wire.root, decode_keys)
+                    end
+                  end
+          values[key] = value
+        end
+        Types.build(op.output, values)
+      end
 
-      def self.upload_headers(params)
-        headers = {}
-        headers["x-amz-sdk-checksum-algorithm"] = params[:checksum_algorithm] if params[:checksum_algorithm]
-        NAMES.each { |field, name| headers["x-amz-checksum-" + name.downcase] = params[field] if params[field] }
-        headers
+      def self.header_value(ref, value)
+        return nil unless value
+        case ref.type
+        when :timestamp then Time.parse(value).utc
+        when :integer, :long then value.to_i
+        when :boolean then value == "true"
+        else value
+        end
+      rescue ArgumentError
+        # S3 also exposes the unparsed Expires string.
+        nil
+      end
+
+      def self.structure(shape, node, decode_keys)
+        return nil unless node
+        fields = {}
+        Shapes::MEMBERS.fetch(shape).each do |key, ref|
+          value = xml_member(ref, node, decode_keys)
+          fields[key] = value
+        end
+        Types.build(shape, fields)
+      end
+
+      def self.xml_member(ref, root, decode_keys)
+        if ref.type == :list
+          item = Shapes::LISTS.fetch(ref.shape)
+          wrapped = item.wire && root && root.elements[ref.wire]
+          list = wrapped ? [] : Aws::Xml::DefaultList.new
+          path = item.wire ? ref.wire + "/" + item.wire : ref.wire
+          root.elements.each(path) { |node| list << xml_value(item, node, decode_keys) } if root
+          list
+        else
+          node = root && root.elements[ref.wire]
+          node && xml_value(ref, node, decode_keys)
+        end
+      end
+
+      def self.xml_value(ref, node, decode_keys)
+        return structure(ref.shape, node, decode_keys) if ref.type == :structure
+        # The gem's REXML event adapter emits text events, skipping CDATA.
+        text = node.texts.reject { |t| t.is_a?(REXML::CData) }.map(&:value).join
+        case ref.type
+        when :integer, :long then text.to_i
+        when :boolean then text == "true"
+        when :timestamp then Time.at(Time.parse(text).to_f).utc
+        else
+          if decode_keys && %i[key key_marker next_key_marker prefix delimiter].include?(ref.name)
+            URI.decode_www_form_component(text.gsub(/%(?![0-9A-Fa-f]{2})/, "%25"))
+          else
+            text
+          end
+        end
       end
     end
+  end
+end
 
-    module XML
-      def self.text(node, name)
-        element = node.elements[name]
-        element && (element.text || "")
+module Seahorse
+  module Client
+    class Response
+      include Enumerable
+      attr_reader :data, :context
+
+      def initialize(data, context, model)
+        @data = data
+        @context = context
+        @model = model
       end
 
-      def self.time(node, name)
-        value = text(node, name)
-        # The SDK represents XML timestamps as floating-point epoch seconds.
-        value && Time.at(Time.iso8601(value).to_f).utc
+      def [](name) = @data[name]
+      def to_h = @data.to_h
+      alias to_hash to_h
+      def count(*args, &block) = @data.count(*args, &block)
+      def key?(name) = @data.key?(name)
+      def members = @data.members
+      def empty? = @data.empty?
+      def error = nil
+      def successful? = @context.http_response.status_code.between?(200, 299)
+
+      def respond_to?(name, private_methods = false)
+        key = name.is_a?(String) ? name.to_sym : name
+        return Aws::S3::Shapes::MEMBERS.fetch(@model.output).key?(key) if Aws::S3::Shapes::OUTPUT_FIELDS.include?(key)
+        self.class.public_method_defined?(key) || (private_methods && (self.class.method_defined?(key) || self.class.private_method_defined?(key)))
       end
 
-      def self.integer(node, name)
-        value = text(node, name)
-        value && value.to_i
-      end
-    end
-
-    module Types
-      class Checksum
-        def initialize(headers)
-          @checksums = headers
-        end
-
-        def checksum_crc32 = @checksums["x-amz-checksum-crc32"]
-        def checksum_crc32c = @checksums["x-amz-checksum-crc32c"]
-        def checksum_crc64nvme = @checksums["x-amz-checksum-crc64nvme"]
-        def checksum_sha1 = @checksums["x-amz-checksum-sha1"]
-        def checksum_sha256 = @checksums["x-amz-checksum-sha256"]
-        def checksum_sha512 = @checksums["x-amz-checksum-sha512"]
-        def checksum_md5 = @checksums["x-amz-checksum-md5"]
-        def checksum_xxhash64 = @checksums["x-amz-checksum-xxhash64"]
-        def checksum_xxhash3 = @checksums["x-amz-checksum-xxhash3"]
-        def checksum_xxhash128 = @checksums["x-amz-checksum-xxhash128"]
-        def checksum_type = @checksums["x-amz-checksum-type"]
-
-        def self.xml_headers(node)
-          values = {}
-          node.elements.each do |child|
-            if child.name.start_with?("Checksum")
-              values["x-amz-checksum-" + child.name[8..].downcase] = child.text
-            end
-          end
-          values
-        end
+      def read_member(name)
+        raise NoMethodError, "undefined response reader #{name}" unless Aws::S3::Shapes::MEMBERS.fetch(@model.output).key?(name)
+        @data[name]
       end
 
-      class Result < Checksum
-        attr_reader :context
-
-        def initialize(response)
-          @headers = response.headers
-          super(@headers)
-          @context = Context.new(response)
-        end
-
-        def etag = @headers["etag"]
-        def version_id = @headers["x-amz-version-id"]
-        def last_modified = @headers["last-modified"] && Time.httpdate(@headers["last-modified"])
+      def next_page?
+        return !!@data[@model.more] if @model.more
+        tokens = next_tokens
+        !tokens.empty? && tokens.any? { |key, value| @context.params[key] != value }
       end
 
-      class HeadObjectOutput < Result
-        def content_length = @headers["content-length"]&.to_i
-        def content_type = @headers["content-type"]
-        def parts_count = @headers["x-amz-mp-parts-count"]&.to_i
+      def last_page? = !next_page?
 
-        def metadata
-          result = {}
-          @headers.each { |k, v| result[k[11..]] = v if k.start_with?("x-amz-meta-") }
-          result
+      def next_page(params = {})
+        raise Aws::PageableResponse::LastPageError.new(self) if last_page?
+        original = @context.params.reject { |k, _| @model.tokens.value?(k) }
+        @context.client.call(@context.operation_name, original.merge(next_tokens).merge(params))
+      end
+
+      def each
+        return enum_for(:each) unless block_given?
+        page = self
+        loop do
+          yield page
+          break if page.last_page?
+          page = page.next_page
         end
       end
+      alias each_page each
 
-      class GetObjectOutput < HeadObjectOutput
-        def body = @context.http_response.body
-      end
+      private
 
-      class PutObjectOutput < Result; end
-      class DeleteObjectOutput < Result; end
-
-      class CopyObjectResult < Checksum
-        attr_reader :etag, :last_modified
-
-        def initialize(node)
-          super(Checksum.xml_headers(node))
-          @etag = XML.text(node, "ETag")
-          @last_modified = XML.time(node, "LastModified")
+      def next_tokens
+        tokens = {}
+        @model.tokens.each do |from, to|
+          value = @data[from]
+          tokens[to] = value unless value.nil? || value == ""
         end
-      end
-
-      class CopyObjectOutput < Result
-        def copy_object_result = CopyObjectResult.new(@context.http_response.root)
-      end
-
-      Object = Struct.new(:key, :size, :etag, :last_modified)
-
-      class ListObjectsV2Output < Result
-        def contents
-          entries = []
-          @context.http_response.root.elements.each("Contents") do |node|
-            entries << Object.new(XML.text(node, "Key"), XML.integer(node, "Size"), XML.text(node, "ETag"),
-                                  XML.time(node, "LastModified"))
-          end
-          entries
-        end
-
-        def is_truncated = XML.text(@context.http_response.root, "IsTruncated") == "true"
-        def next_continuation_token = XML.text(@context.http_response.root, "NextContinuationToken")
+        tokens
       end
     end
   end

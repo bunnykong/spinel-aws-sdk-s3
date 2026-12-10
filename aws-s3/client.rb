@@ -2,106 +2,152 @@
 
 module Aws
   module S3
+    Config = Struct.new(:region, :credentials, :endpoint, :force_path_style, :retry_mode,
+                        :max_attempts, :retry_limit, :http_open_timeout, :http_read_timeout, :follow_redirects, :ssl_ca_bundle, :use_accelerate_endpoint,
+                        :use_dualstack_endpoint, :use_fips_endpoint, :request_checksum_calculation, :response_checksum_validation)
+
+    class Resource
+      def initialize(*)
+        raise ArgumentError, "unsupported Aws::S3::Resource API"
+      end
+    end
+
+    class TransferManager
+      def initialize(*)
+        raise ArgumentError, "unsupported Aws::S3::TransferManager API"
+      end
+    end
+
     class Client
-      attr_reader :signer
+      attr_reader :signer, :config
 
       def initialize(options = {})
-        validate(options, %i[region credentials access_key_id secret_access_key session_token endpoint force_path_style
-                             max_attempts retry_mode http_open_timeout http_read_timeout follow_redirects ssl_ca_bundle])
-        region = options[:region] || ENV["AWS_REGION"]
-        raise ArgumentError, "region is required" if region.to_s.empty?
-        creds = options[:credentials]
-        creds ||= if options[:access_key_id] || options[:secret_access_key]
-                    Credentials.new(options[:access_key_id], options[:secret_access_key], options[:session_token])
-                  else
-                    Credentials.new(ENV["AWS_ACCESS_KEY_ID"], ENV["AWS_SECRET_ACCESS_KEY"], ENV["AWS_SESSION_TOKEN"])
-                  end
-        raise ArgumentError, "static S3 credentials are required" unless creds.set?
-        attempts = options.fetch(:max_attempts, 3)
-        raise ArgumentError, "max_attempts must be positive" unless attempts.is_a?(Integer) && attempts >= 1
-        raise ArgumentError, "unknown retry mode" unless %w[legacy standard adaptive].include?(options.fetch(:retry_mode, "standard"))
-        region = "us-east-1" if region == "aws-global"
-        @signer = Signer.new(region, creds)
-        endpoint = options[:endpoint]
-        @path_style = options[:force_path_style] || !endpoint.nil?
-        @endpoint = URI.parse(endpoint ? endpoint.to_s : "https://" + regional_host(region))
-        unless %w[http https].include?(@endpoint.scheme) && @endpoint.host && !@endpoint.userinfo && !@endpoint.query && !@endpoint.fragment
+        allowed = %i[region credentials access_key_id secret_access_key session_token endpoint force_path_style
+                     max_attempts retry_limit retry_mode http_open_timeout http_read_timeout follow_redirects ssl_ca_bundle
+                     use_accelerate_endpoint use_dualstack_endpoint use_fips_endpoint request_checksum_calculation response_checksum_validation]
+        options.each_key { |k| raise ArgumentError, "unsupported client option #{k.inspect}" unless allowed.include?(k) }
+        region = options[:region] || ENV["AWS_REGION"] || ENV["AWS_DEFAULT_REGION"]
+        raise Aws::Errors::MissingRegionError, "missing region" if region.to_s.empty?
+        if options[:credentials] && !options[:credentials].is_a?(Credentials)
+          raise ArgumentError, "unsupported credentials provider; expected Aws::Credentials"
+        end
+        pair = Credentials.new(options[:access_key_id], options[:secret_access_key], options[:session_token])
+        creds = options[:credentials] || (pair.set? ? pair : Credentials.new(ENV["AWS_ACCESS_KEY_ID"], ENV["AWS_SECRET_ACCESS_KEY"], ENV["AWS_SESSION_TOKEN"]))
+        @custom_endpoint = !options[:endpoint].nil?
+        alias_region = !options.key?(:endpoint) && (region.start_with?("fips-") || region.end_with?("-fips"))
+        config_region = alias_region ? region.sub(/\Afips-/, "").sub(/-fips\z/, "") : region
+        signing_region = config_region == "aws-global" ? "us-east-1" : config_region
+        @signer = Signer.new(signing_region, creds)
+        fips = options[:use_fips_endpoint] || alias_region
+        uri = URI.parse(@custom_endpoint ? options[:endpoint].to_s : "https://" + regional_host(signing_region, fips))
+        unless %w[http https].include?(uri.scheme) && uri.host && !uri.userinfo && !uri.query && !uri.fragment
           raise ArgumentError, "endpoint must be an absolute HTTP(S) URL"
         end
-        @transport = Transport.new(@signer, options.fetch(:http_open_timeout, 15), options.fetch(:http_read_timeout, 60),
-                                   attempts, options[:ssl_ca_bundle] || ENV["AWS_CA_BUNDLE"])
+        @config = Config.new(config_region, creds, uri, options.fetch(:force_path_style, false),
+                             options.fetch(:retry_mode) { environment_retry_mode },
+                             options.fetch(:max_attempts) { environment_attempts },
+                             options.fetch(:retry_limit, 3), options.fetch(:http_open_timeout, 15),
+                             options.fetch(:http_read_timeout, 60), options.fetch(:follow_redirects, true),
+                             options[:ssl_ca_bundle] || ENV["AWS_CA_BUNDLE"], options[:use_accelerate_endpoint] || false,
+                             options[:use_dualstack_endpoint] || false, fips,
+                             checksum_setting(options, :request_checksum_calculation, "when_required"),
+                             checksum_setting(options, :response_checksum_validation, "when_supported"))
+        @transport = Transport.new(@signer, @config)
       end
 
       def inspect = "#<Aws::S3::Client>"
 
-      def object_address(bucket, key = nil)
-        raise ArgumentError, "bucket is required" if bucket.to_s.empty? || bucket.include?("/")
+      def request_address(request, virtual = false, secure = true, resolve_bucket = true)
+        if @config.endpoint.scheme != "https" && request.headers.keys.any? { |k| k.end_with?("customer-key") }
+          raise ArgumentError, "S3 customer encryption keys require an HTTPS endpoint"
+        end
+        object_address(request.params[:bucket], request.params[:key], virtual, secure, request.endpoint_options, resolve_bucket)
+      end
+
+      def object_address(bucket, key = nil, virtual = false, secure = true, options = {}, resolve_bucket = true)
+        raise ArgumentError, "bucket is required" if !bucket.is_a?(String) || bucket.empty?
         raise ArgumentError, "key must have at least one byte" if key == ""
-        host = @endpoint.host
-        path = @endpoint.path.sub(%r{/\z}, "")
-        if @path_style || !bucket.match?(/\A[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\z/)
-          path += "/" + Signer.escape(bucket)
-        else
-          host = bucket + "." + host
+        if bucket.start_with?("arn:") || bucket.end_with?("--x-s3", ".mrap", "--ol-s3")
+          raise ArgumentError, "unsupported S3 bucket endpoint #{bucket.inspect}"
+        end
+        raise ArgumentError, "bucket name contains a slash" if bucket.include?("/")
+        uri = @config.endpoint
+        accelerate = resolve_bucket && options.fetch(:use_accelerate_endpoint, @config.use_accelerate_endpoint)
+        dual = resolve_bucket && options.fetch(:use_dualstack_endpoint, @config.use_dualstack_endpoint)
+        if resolve_bucket && @custom_endpoint && (accelerate || dual || @config.use_fips_endpoint)
+          raise ArgumentError, "custom endpoint cannot be combined with S3 Accelerate, dual-stack or FIPS"
+        end
+        host = uri.host
+        if accelerate
+          if @config.use_fips_endpoint || @config.force_path_style || !virtual_bucket?(bucket, uri) || !host.end_with?("amazonaws.com")
+            raise ArgumentError, "unsupported region or addressing for S3 Accelerate"
+          end
+          host = dual ? "s3-accelerate.dualstack.amazonaws.com" : "s3-accelerate.amazonaws.com"
+        elsif dual
+          host = regional_host(@signer.region, @config.use_fips_endpoint, true)
+        end
+        scheme = @custom_endpoint || secure ? uri.scheme : "http"
+        path = uri.path.sub(%r{/\z}, "")
+        if virtual
+          host = bucket
+        elsif resolve_bucket
+          if !@config.force_path_style && virtual_bucket?(bucket, uri)
+            host = bucket + "." + host
+          else
+            path += "/" + Signer.escape(bucket)
+          end
         end
         path += "/" + Signer.escape(key).gsub("%2F", "/") if key
-        host += ":" + @endpoint.port.to_s if @endpoint.port != @endpoint.default_port
-        @endpoint.scheme + "://" + host + (path.empty? ? "/" : path)
+        host += ":" + uri.port.to_s if uri.port != uri.default_port
+        scheme + "://" + host + (path.empty? ? "/" : path)
       end
 
-      def head_object(params = {})
-        validate(params, %i[bucket key version_id part_number if_match checksum_mode])
-        pairs = query_fields(params, version_id: "versionId", part_number: "partNumber")
-        headers = header_fields(params, if_match: "if-match", checksum_mode: "x-amz-checksum-mode")
-        Types::HeadObjectOutput.new(@transport.request("HEAD", target(params), pairs, headers, "", false))
-      end
-
-      def get_object(params = {}, &block)
-        validate(params, %i[bucket key version_id range if_match response_target])
-        pairs = query_fields(params, version_id: "versionId")
-        headers = header_fields(params, range: "range", if_match: "if-match")
-        wire = @transport.request("GET", target(params), pairs, headers, "", false, params[:response_target], &block)
-        Types::GetObjectOutput.new(wire)
-      end
-
-      def put_object(params = {})
-        validate(params, %i[bucket key body content_type cache_control metadata server_side_encryption
-                            checksum_algorithm if_none_match if_match] + Checksums::NAMES.keys)
-        headers = header_fields(params, cache_control: "cache-control", server_side_encryption: "x-amz-server-side-encryption",
-                                if_match: "if-match", if_none_match: "if-none-match")
-        headers["content-type"] = params[:content_type] || "application/octet-stream"
-        headers.merge!(Checksums.upload_headers(params))
-        (params[:metadata] || {}).each { |k, v| headers["x-amz-meta-" + k.downcase] = v }
-        Types::PutObjectOutput.new(@transport.request("PUT", target(params), [], headers, params.fetch(:body, ""), false))
-      end
-
-      def delete_object(params = {})
-        validate(params, %i[bucket key version_id])
-        pairs = query_fields(params, version_id: "versionId")
-        Types::DeleteObjectOutput.new(@transport.request("DELETE", target(params), pairs, {}, "", false))
-      end
-
-      def copy_object(params = {})
-        validate(params, %i[bucket key copy_source copy_source_if_match metadata_directive tagging_directive tagging
-                            checksum_algorithm if_match content_type])
-        headers = header_fields(params, copy_source_if_match: "x-amz-copy-source-if-match", metadata_directive: "x-amz-metadata-directive",
-                                tagging_directive: "x-amz-tagging-directive", tagging: "x-amz-tagging", if_match: "if-match",
-                                content_type: "content-type", checksum_algorithm: "x-amz-checksum-algorithm")
-        headers["x-amz-copy-source"] = params.fetch(:copy_source)
-        Types::CopyObjectOutput.new(@transport.request("PUT", target(params), [], headers, "", true))
-      end
-
-      def list_objects_v2(params = {})
-        validate(params, %i[bucket prefix continuation_token max_keys])
-        pairs = [["list-type", "2"]] + query_fields(params, prefix: "prefix", max_keys: "max-keys")
-        pairs << ["continuation-token", params[:continuation_token]] if params[:continuation_token]
-        Types::ListObjectsV2Output.new(@transport.request("GET", object_address(params.fetch(:bucket)), pairs, {}, "", true))
+      def call(operation, input, &block)
+        target = input[:response_target] if operation == :get_object
+        args = operation == :get_object ? input.reject { |k, _| k == :response_target } : input
+        request = Request.new(operation, args, false, @config)
+        params = request.params
+        address = request_address(request)
+        context = Context.new(nil, params, operation, self)
+        wire = @transport.request(request, address, context, target, &block)
+        data = Results.decode(request.model, wire, params)
+        Seahorse::Client::Response.new(data, context, request.model)
       end
 
       private
 
-      def regional_host(region)
-        return "s3.amazonaws.com" if region == "us-east-1"
+      def checksum_setting(options, name, default)
+        return options[name] if options.key?(name)
+        value = (ENV["AWS_" + name.to_s.upcase] || default).downcase
+        raise ArgumentError, "unsupported #{name} #{value.inspect}" unless %w[when_supported when_required].include?(value)
+        value
+      end
+
+      def environment_retry_mode
+        mode = ENV["AWS_RETRY_MODE"] || (ENV["AWS_NEW_RETRIES_2026"].to_s.downcase == "true" ? "standard" : "legacy")
+        raise ArgumentError, "unsupported AWS_RETRY_MODE #{mode.inspect}" unless %w[legacy standard adaptive].include?(mode)
+        mode
+      end
+
+      def environment_attempts
+        return 3 unless ENV["AWS_MAX_ATTEMPTS"]
+        value = ENV["AWS_MAX_ATTEMPTS"].to_i
+        raise ArgumentError, "AWS_MAX_ATTEMPTS must be positive" unless value > 0
+        value
+      end
+
+      def virtual_bucket?(bucket, uri)
+        labels = bucket.split(".", -1)
+        return false unless labels.all? { |label| label.bytesize.between?(3, 63) && label.match?(/\A[a-z0-9][a-z0-9-]*[a-z0-9]\z/) }
+        return uri.scheme == "http" if labels.size > 1
+        !uri.hostname.match?(/\A\d+\.\d+\.\d+\.\d+\z/) && !uri.hostname.include?(":")
+      end
+
+      def regional_host(region, fips, dual = false)
+        unless fips || dual
+          return "s3.amazonaws.com" if region == "us-east-1"
+          return Shapes::LEGACY_FIPS_HOSTS[region] if Shapes::LEGACY_FIPS_HOSTS.key?(region)
+        end
         suffix = case region
                  when /\A(cn-|aws-cn-)/ then "amazonaws.com.cn"
                  when /\A(us-isob-|aws-iso-b-)/ then "sc2s.sgov.gov"
@@ -111,29 +157,10 @@ module Aws
                  when /\Aeusc-/ then "amazonaws.eu"
                  else "amazonaws.com"
                  end
-        "s3.#{region}.#{suffix}"
+        service = fips ? "s3-fips" : "s3"
+        service += ".dualstack" if dual
+        "#{service}.#{region}.#{suffix}"
       end
-
-      def validate(params, allowed)
-        params.each_key { |name| raise ArgumentError, "unexpected option #{name.inspect}" unless allowed.include?(name) }
-      end
-
-      def target(params)
-        key = params.fetch(:key)
-        raise ArgumentError, "key is required" if key.nil?
-        object_address(params.fetch(:bucket), key)
-      end
-
-      def header_fields(params, names)
-        headers = {}
-        names.each { |field, name| headers[name] = params[field].to_s unless params[field].nil? }
-        headers
-      end
-
-      def query_fields(params, names)
-        header_fields(params, names).to_a
-      end
-
     end
   end
 end

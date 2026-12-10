@@ -5,6 +5,7 @@
 # loaded by the package. See NOTICE for the origin of the model data.
 require_relative "../oracle/versions"
 require "stringio"
+require "json"
 
 abort "usage: script/generate [--check]" unless [[], ["--check"]].include?(ARGV)
 
@@ -52,6 +53,15 @@ def collect(shape, structures, lists, maps)
   end
 end
 
+# An explicitly supplied nil endpoint bypasses legacy region normalization in
+# the SDK. Its partition data still gives some legacy FIPS regions a real host.
+partition_file = File.join(Gem.loaded_specs.fetch("aws-partitions").full_gem_path, "partitions.json")
+legacy_hosts = {}
+JSON.parse(File.read(partition_file)).fetch("partitions").each do |partition|
+  (partition.dig("services", "s3", "endpoints") || {}).each do |region, endpoint|
+    legacy_hosts[region] = endpoint["hostname"] if region.start_with?("fips-") && endpoint["hostname"]
+  end
+end
 api = Aws::S3::Client.api
 structures, lists, maps = {}, {}, {}
 operations = {}
@@ -68,7 +78,9 @@ OPERATIONS.each do |name|
   more = pager&.instance_variable_get(:@more_results)&.to_sym
   # All SDK responses enumerate pages. Operations without tokens have one page.
   operations[name] = [op.http_method, op.http_request_uri, input.name.to_sym, output.name.to_sym,
-                      input[:payload], output[:payload], tokens, more, %i[each_page next_page? next_page each]]
+                      input[:payload], output[:payload], tokens, more, %i[each_page next_page? next_page each],
+                      op.http_checksum&.fetch("requestAlgorithmMember", nil)&.to_sym,
+                      op.http_checksum&.fetch("requestValidationModeMember", nil)&.to_sym]
 end
 
 types = File.join(Gem.loaded_specs.fetch("aws-sdk-s3").full_gem_path, "lib/aws-sdk-s3/types.rb")
@@ -79,7 +91,7 @@ retry_codes = (inspector::THROTTLING_ERRORS + inspector::NETWORKING_ERRORS + ins
 status_codes = {302 => "MovedTemporarily", 304 => "NotModified", 400 => "BadRequest", 403 => "Forbidden",
                 404 => "NotFound", 412 => "PreconditionFailed", 413 => "RequestEntityTooLarge"}
 declared = Aws::S3::Errors.constants(false).map(&:to_s) - ["ServiceError"]
-codes = (catalog + model_errors + declared + retry_codes + status_codes.values +
+codes = (catalog + model_errors + declared + retry_codes + inspector::CLOCK_SKEW_ERRORS.to_a + status_codes.values +
          %w[InvalidTag ConditionalRequestConflict] + (300..599).map { |n| "Http#{n}Error" }).uniq.sort
 codes.select! { |v| /\A[A-Z]\w*\z/.match?(v) }
 
@@ -90,7 +102,7 @@ end
 generate_file("shapes.rb") do |f|
   f << BANNER << "module Aws\n  module S3\n    module Shapes\n"
   f.puts "      Member = Struct.new(:name, :location, :wire, :type, :shape, :required, :format)"
-  f.puts "      Operation = Struct.new(:verb, :uri, :input, :output, :input_payload, :output_payload, :tokens, :more, :pager)"
+  f.puts "      Operation = Struct.new(:verb, :uri, :input, :output, :input_payload, :output_payload, :tokens, :more, :pager, :upload_checksum, :download_checksum)"
   f.puts "\n      OPERATIONS = {"
   operations.each { |name, row| f.puts "        #{name}: Operation.new(#{row.map(&:inspect).join(', ')})," }
   f.puts "      }.freeze\n\n      MEMBERS = {"
@@ -104,8 +116,12 @@ generate_file("shapes.rb") do |f|
   f.puts "      }.freeze\n\n      MAPS = {"
   maps.sort.each { |name, row| f.puts "        #{name}: [#{row.map { |r| entry(r) }.join(', ')}]," }
   f.puts "      }.freeze"
+  f.puts "      LEGACY_FIPS_HOSTS = #{legacy_hosts.sort.to_h.inspect}.freeze"
   f.puts "      BODYLESS_ERRORS = #{status_codes.inspect}.freeze"
   f.puts "      OUTPUT_FIELDS = #{output_fields.uniq.sort.inspect}.freeze"
+  f.puts "      THROTTLE_CODES = #{inspector::THROTTLING_ERRORS.to_a.sort.inspect}.freeze"
+  f.puts "      NETWORK_CODES = #{inspector::NETWORKING_ERRORS.to_a.sort.inspect}.freeze"
+  f.puts "      CLOCK_ERRORS = #{inspector::CLOCK_SKEW_ERRORS.to_a.sort.inspect}.freeze"
   f.puts "      RETRY_CODES = #{retry_codes.inspect}.freeze"
   f.puts "      UNSIGNED_HEADERS = #{Aws::S3::Presigner::BLACKLISTED_HEADERS.inspect}.freeze"
   f.puts "      ERROR_CODES = %w["
@@ -122,17 +138,26 @@ generate_file("bindings.rb") do |f|
     fields.keys.each_slice(5) { |slice| f.puts "        #{slice.map(&:inspect).join(', ')}," }
     f.puts "        keyword_init: true)"
     f.puts "        include Aws::Structure"
+    # Give nested structs normal method-table entries as well as Struct slots
+    # for native dispatch through an untyped list or a delegated reader.
+    fields.each_key { |key| f.puts "        def #{key} = self[:#{key}]" }
     f.puts "      end"
   end
+  f.puts "      def self.accepts?(name, value)\n        case name"
+  structures.keys.sort.each { |name| f.puts "        when :#{name} then value.is_a?(#{name})" }
+  f.puts "        else false\n        end\n      end"
   f.puts "      def self.build(name, values)\n        case name"
   structures.keys.sort.each { |name| f.puts "        when :#{name} then #{name}.new(**values)" }
   f.puts "        end\n      end\n    end\n    module Errors"
   codes.each { |c| f.puts "      class #{c} < ServiceError; end" }
   f.puts "      def self.build(code, message, context)\n        case code"
-  codes.each { |c| f.puts "        when \"#{c}\" then #{c}.new(code, message, context)" }
-  f.puts "        else ServiceError.new(code, message, context)\n        end\n      end\n    end\n    class Client"
+  codes.each { |c| f.puts "        when \"#{c}\" then #{c}.new(context, message)" }
+  f.puts "        else ServiceError.new(context, message, code: code)\n        end\n      end\n    end\n    class Client"
   OPERATIONS.each do |name|
     f.puts "      def #{name}(params = {}, &block)\n        call(:#{name}, params, &block)\n      end"
+  end
+  (api.operation_names - OPERATIONS).sort.each do |name|
+    f.puts "      def #{name}(*) = raise(ArgumentError, \"unsupported S3 operation #{name}\")"
   end
   f.puts "    end\n  end\nend\n\nmodule Seahorse\n  module Client\n    class Response"
   output_fields.uniq.sort.each { |field| f.puts "      def #{field} = read_member(:#{field})" }
