@@ -13,8 +13,8 @@ module Aws
         config_file = ENV["AWS_CONFIG_FILE"] || File.expand_path("~/.aws/config")
         credentials_file = ENV["AWS_SHARED_CREDENTIALS_FILE"] || File.expand_path("~/.aws/credentials")
         @sections = ENV["AWS_SDK_CONFIG_OPT_OUT"] ? {} : sections(config_file)
-        @config = @sections.fetch(name == "default" ? name : "profile " + name, {})
-        @keys = sections(credentials_file).fetch(name, {})
+        @config = @sections.fetch("profile " + name, {})
+        @keys = sections(credentials_file).fetch("profile " + name, {})
         @settings = @config.merge(@keys)
       end
 
@@ -92,9 +92,14 @@ module Aws
         File.foreach(path) do |raw|
           line = raw.strip
           next if line.empty? || line.start_with?("#", ";")
-          line = line.sub(/\s+[#;].*\z/, "").rstrip
-          if line.start_with?("[") && line.end_with?("]")
-            section = (result[line[1...-1].strip] ||= {})
+          header = line[/\A\[([^\]]+)\]/, 1]
+          if header
+            name = if header.match?(/\Aservices\s+/)
+                     header.sub(/\Aservices\s+/, "services ")
+                   else
+                     "profile " + header.sub(/\Aprofile\s+/, "")
+                   end
+            section = (result[name] ||= {})
             group = nil
           elsif section
             key, value = line.split("=", 2)

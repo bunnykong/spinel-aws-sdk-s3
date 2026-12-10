@@ -41,6 +41,13 @@ module ProfileContracts
       cases = [
         ["default paths", DEFAULT + KEYS, "", {"AWS_CONFIG_FILE" => nil, "AWS_SHARED_CREDENTIALS_FILE" => nil}, answer],
         ["named profile", cfg, keys, named, answer("us-east-2", "127.0.0.1", "127.0.0.1", "/config/orchard/note", "keyfile")],
+        ["bare named section", NAMED.sub("[profile orchard]", "[orchard]"), "", named,
+         answer("us-west-1", "127.0.0.1", "127.0.0.1", "/config/orchard/note")],
+        ["profile section whitespace", NAMED.sub("profile orchard", "profile\torchard"), NAMED_KEYS.sub("[orchard]", "[profile orchard]"), named,
+         answer("us-east-2", "127.0.0.1", "127.0.0.1", "/config/orchard/note", "keyfile")],
+        ["reopened default", DEFAULT + KEYS + "[profile default] # endpoint\nendpoint_url=http://127.0.0.1:9203/local\n", "", {},
+         answer("us-east-1", "127.0.0.1", "127.0.0.1", "/local/orchard/note")],
+        ["comment in setting", DEFAULT + KEYS + "use_dualstack_endpoint=true # fixture\n", "", {}, answer],
         ["named environment credentials", cfg, keys, named.merge(ENV_KEYS), answer("us-east-2", "127.0.0.1", "127.0.0.1", "/config/orchard/note", "environment", "env-session")],
         ["explicit profile", cfg, keys, ENV_KEYS, answer("us-east-2", "127.0.0.1", "127.0.0.1", "/config/orchard/note", "keyfile")],
         ["explicit keys", cfg, keys, ENV_KEYS, answer("us-east-2", "127.0.0.1", "127.0.0.1", "/config/orchard/note", "argument", "arg-session")],

@@ -111,7 +111,8 @@ profile, in that order. Without a region, construction raises `Aws::Errors::Miss
 The default profile is `default`. Select another with `profile:` or `AWS_PROFILE`.
 `AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` override `~/.aws/config` and
 `~/.aws/credentials`. Config uses `[profile name]` and credentials uses `[name]`.
-Both use `[default]`. When both files set a region or endpoint flag, the credentials file wins.
+Both use `[default]`. The pinned SDK also accepts bare or `profile`-prefixed section names in either file.
+When both files set a region or endpoint flag, the credentials file wins.
 
 An explicit `endpoint:` wins over `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, then
 `endpoint_url` in the selected config profile. The SDK reads endpoint URLs from the config file.
