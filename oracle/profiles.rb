@@ -68,7 +68,8 @@ module ProfileContracts
         ["explicit profile provider", DEFAULT + "role_arn=orchard\nsource_profile=source\n", "", ENV_KEYS, "role_arn"],
         ["metadata", DEFAULT, "", {"AWS_EC2_METADATA_DISABLED"=>nil}, "instance metadata"],
         ["container", DEFAULT, "", {"AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"=>"/fixture"}, "container credentials"],
-        ["web identity", DEFAULT + KEYS, "", {"AWS_WEB_IDENTITY_TOKEN_FILE"=>File.join(dir, "unused")}, "AWS_WEB_IDENTITY_TOKEN_FILE"]
+        ["unused token file", DEFAULT + KEYS, "", {"AWS_WEB_IDENTITY_TOKEN_FILE"=>File.join(dir, "unused")}, answer],
+        ["web identity", DEFAULT + KEYS, "", {"AWS_WEB_IDENTITY_TOKEN_FILE"=>File.join(dir, "unused"), "AWS_ROLE_ARN"=>"orchard"}, "AWS_WEB_IDENTITY_TOKEN_FILE"]
       ]
       cases.each do |name, cc, kc, env, expected|
         default_files = name == "default paths"

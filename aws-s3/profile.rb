@@ -59,7 +59,8 @@ module Aws
         return pair if pair.set?
         from_env = Credentials.new(ENV["AWS_ACCESS_KEY_ID"], ENV["AWS_SECRET_ACCESS_KEY"], ENV["AWS_SESSION_TOKEN"])
         return from_env if !@options[:profile] && from_env.set?
-        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if !@options[:profile] && ENV["AWS_WEB_IDENTITY_TOKEN_FILE"]
+        web_identity = ENV["AWS_ROLE_ARN"] && ENV["AWS_WEB_IDENTITY_TOKEN_FILE"]
+        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if !@options[:profile] && web_identity
         if @settings["role_arn"] || @settings["sso_session"] || (@settings["sso_start_url"] && @settings["sso_account_id"])
           unsupported(@settings["role_arn"] ? "role_arn" : "SSO")
         end
@@ -70,7 +71,7 @@ module Aws
         provider = %w[credential_process sso_start_url credential_source web_identity_token_file login_session].find { |key| @settings[key] }
         unsupported(provider) if provider
         return from_env if from_env.set?
-        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if ENV["AWS_WEB_IDENTITY_TOKEN_FILE"]
+        unsupported("AWS_WEB_IDENTITY_TOKEN_FILE") if web_identity
         container = ENV["AWS_CONTAINER_CREDENTIALS_FULL_URI"] || ENV["AWS_CONTAINER_CREDENTIALS_RELATIVE_URI"]
         unsupported("container credentials") if container
         unsupported("instance metadata") unless ENV["AWS_EC2_METADATA_DISABLED"].to_s.downcase == "true"
