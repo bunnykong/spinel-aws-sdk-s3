@@ -30,7 +30,7 @@ module Scenarios
   rescue Aws::S3::Errors::ServiceError => err
     check("service code", err.code == code)
     check("error class", err.class.name == "Aws::S3::Errors::" + code)
-    row("error", [err.class.name, err.code, err.context.http_response.status_code])
+    row("error", [err.class.name, err.code, err.message, err.context.http_response.status_code])
   end
 
   def self.bucket = ENV.fetch("S3_BUCKET")

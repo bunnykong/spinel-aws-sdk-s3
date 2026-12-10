@@ -6,11 +6,11 @@ module Scenarios
       error = nil
       begin
         ScenarioClient.make(pair[0], pair[1]).head_object(bucket: bucket, key: key)
-      rescue StandardError => e
+      rescue Seahorse::Client::NetworkingError => e
         error = e.message.downcase
       end
       check("TLS verification rejected peer", error && (error.include?("certificat") || error.include?("hostname")))
-      row("rejected", [true])
+      row("rejected", ["Seahorse::Client::NetworkingError"])
     end
   end
 end

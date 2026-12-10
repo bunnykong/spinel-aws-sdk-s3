@@ -56,6 +56,7 @@ module MinioLab
                    "--cacert", ca, url + "/minio/health/live", out: File::NULL, err: File::NULL) || (sleep(0.5); false)
           end
           raise "MinIO did not become ready" unless ready
+          warn "MinIO ready on loopback HTTPS (#{name})"
           yield({"AWS_ACCESS_KEY_ID" => env.fetch("MINIO_ROOT_USER"), "AWS_SECRET_ACCESS_KEY" => env.fetch("MINIO_ROOT_PASSWORD"),
                  "AWS_SESSION_TOKEN" => nil, "AWS_CA_BUNDLE" => ca, "S3_ENDPOINT" => url, "S3_DIR" => dir, "S3_UNKNOWN_CA" => unknown,
                  "AWS_EC2_METADATA_DISABLED" => "true", "NO_PROXY" => "localhost,127.0.0.1", "no_proxy" => "localhost,127.0.0.1"})
@@ -64,6 +65,7 @@ module MinioLab
             run("docker", "rm", "-f", container) if container
           ensure
             run("docker", "network", "rm", network)
+            warn "Removed lab network #{network}"
           end
         end
       end

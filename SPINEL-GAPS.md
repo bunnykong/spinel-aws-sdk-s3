@@ -11,7 +11,8 @@ The transport configures TLS on a `Net::HTTP.new` instance before connecting.
 ```ruby
 require 'net/http'
 require 'openssl'
-[{ca_file: 'ca.pem'}, {cert_store: OpenSSL::X509::Store.new}, {verify_mode: OpenSSL::SSL::VERIFY_PEER}].each do |opts|
+options = [{ca_file: 'ca.pem'}, {cert_store: OpenSSL::X509::Store.new}, {verify_mode: OpenSSL::SSL::VERIFY_PEER}]
+options.each do |opts|
   begin
     Net::HTTP.start('127.0.0.1', 1, use_ssl: true, **opts) {}
   rescue StandardError => e
@@ -60,7 +61,7 @@ p h.respond_to?(:max_retries=)
 
 ## 5. Copying a byte range
 
-CRuby prints `3`. The native binary exits with `NoMethodError` for `IO.copy_stream`. The upload signer uses bounded `pread` calls to hash a file from its current offset.
+CRuby prints `3`. The native binary exits with `NoMethodError` for `IO.copy_stream`. The upload signer uses bounded `pread` calls to hash successive byte ranges without moving the file cursor.
 
 ```ruby
 require 'tempfile'

@@ -8,6 +8,22 @@ module Scenarios
     stored = c.get_object(bucket: bucket, key: "writes/bytes", version_id: r.version_id)
     check("version resolves", !r.version_id.to_s.empty? && r.version_id == stored.version_id)
     row("write", [status(r), r.etag, stored.content_type, stored.metadata.sort, OpenSSL::Digest::SHA256.hexdigest(stored.body.read)])
+    cursor_client = ScenarioClient.make(ENV.fetch("S3_ENDPOINT"), ENV.fetch("AWS_CA_BUNDLE"), read_timeout: 1)
+    path = File.join(ENV.fetch("S3_DIR"), "cursor.bin")
+    File.binwrite(path, small)
+    File.open(path, "rb") do |file|
+      [file, StringIO.new(small)].each do |io|
+        io.seek(3)
+        begin
+          cursor_client.put_object(bucket: bucket, key: "writes/bytes", body: io)
+          raise "positioned upload replaced the object"
+        rescue Seahorse::Client::NetworkingError => error
+          retained = c.head_object(bucket: bucket, key: "writes/bytes")
+          check("positioned upload preserved current version", retained.version_id == r.version_id)
+          row("positioned IO", [error.class.name, retained.etag])
+        end
+      end
+    end
     encrypted = c.put_object(bucket: bucket, key: "writes/encrypted", body: small, server_side_encryption: "AES256")
     decrypted = c.get_object(bucket: bucket, key: "writes/encrypted", version_id: encrypted.version_id)
     check("server-side encryption", decrypted.context.http_response.headers["x-amz-server-side-encryption"] == "AES256")

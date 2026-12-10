@@ -30,9 +30,9 @@ class ScriptedPeer
     end
     out, err, ok = Open3.capture3(env, *command)
     raise "protocol client failed: #{err.lines.first(4).join}" unless ok.success?
-    counts = {"checksums" => 1, "denied" => 1, "condition" => 1, "embedded-copy" => 1, "embedded-part" => 1, "embedded-complete" => 1,
+    counts = {"attributes" => 1, "checksums" => 1, "denied" => 1, "condition" => 1, "embedded-copy" => 1, "embedded-part" => 1, "embedded-complete" => 1,
               "once" => 1, "unavailable" => 2, "throttled" => 2, "disconnect" => 2, "resend" => 2, "plain" => 1, "orchard" => 1}
-    counts.merge!("truncated-file" => 3, "truncated-block" => 1, "redirect" => 1) if package
+    counts.merge!("truncated-file" => 3, "truncated-block" => 1, "caller-error" => 1, "redirect" => 1) if package
     raise "attempt counts differ: #{@counts.inspect}" unless @counts == counts
     raise "upload replay differs" unless @uploads == ["body\0" * 817] * 2
     out.lines.map { |line| JSON.parse(line) }
@@ -63,6 +63,12 @@ class ScriptedPeer
                     "x-amz-checksum-type" => "FULL_OBJECT", "x-amz-mp-parts-count" => "4", "Content-Length" => "45",
                     "x-amz-version-id" => "v", "etag" => '"piece"', "x-amz-meta-tone" => "blue",
                     "Last-Modified" => "Mon, 10 Aug 2020 10:20:30 GMT")
+    when "attributes"
+      raise "attribute list changed" unless headers["x-amz-object-attributes"] == "ETag, Checksum, ObjectParts, StorageClass, ObjectSize"
+      response = "<GetObjectAttributesOutput><ETag>joined</ETag><ObjectSize>77</ObjectSize><StorageClass>STANDARD</StorageClass>" \
+                 "<Checksum><ChecksumSHA256>YWJj</ChecksumSHA256><ChecksumType>COMPOSITE</ChecksumType></Checksum>" \
+                 "<ObjectParts><PartsCount>1</PartsCount><Part><PartNumber>1</PartNumber><Size>77</Size>" \
+                 "<ChecksumCRC64NVME>AQIDBAUGBwg=</ChecksumCRC64NVME></Part></ObjectParts></GetObjectAttributesOutput>"
     when "denied" then status = 403
     when "condition" then status = 412
     when "embedded-copy", "embedded-part", "embedded-complete"
@@ -81,6 +87,7 @@ class ScriptedPeer
       status = count == 1 ? 503 : 200
       fields["ETag"] = '"stored"'
       response = "<Error><Code>SlowDown</Code></Error>" if status == 503
+    when "caller-error" then response = "deliver once"
     when "plain" then response = "<Error><Code>SlowDown</Code></Error>"
     when "orchard"
       response = "<DeleteResult><Deleted><Key>a</Key><DeleteMarker>true</DeleteMarker><DeleteMarkerVersionId>m</DeleteMarkerVersionId>" \

@@ -20,12 +20,11 @@ module Aws
         attempts = options.fetch(:max_attempts, 3)
         raise ArgumentError, "max_attempts must be positive" unless attempts.is_a?(Integer) && attempts >= 1
         raise ArgumentError, "unknown retry mode" unless %w[legacy standard adaptive].include?(options.fetch(:retry_mode, "standard"))
+        region = "us-east-1" if region == "aws-global"
         @signer = Signer.new(region, creds)
         endpoint = options[:endpoint]
         @path_style = options[:force_path_style] || !endpoint.nil?
-        host = region == "us-east-1" ? "s3.amazonaws.com" : "s3.#{region}.amazonaws.com"
-        host += ".cn" if region.start_with?("cn-")
-        @endpoint = URI.parse(endpoint ? endpoint.to_s : "https://" + host)
+        @endpoint = URI.parse(endpoint ? endpoint.to_s : "https://" + regional_host(region))
         unless %w[http https].include?(@endpoint.scheme) && @endpoint.host && !@endpoint.userinfo && !@endpoint.query && !@endpoint.fragment
           raise ArgumentError, "endpoint must be an absolute HTTP(S) URL"
         end
@@ -100,6 +99,20 @@ module Aws
       end
 
       private
+
+      def regional_host(region)
+        return "s3.amazonaws.com" if region == "us-east-1"
+        suffix = case region
+                 when /\A(cn-|aws-cn-)/ then "amazonaws.com.cn"
+                 when /\A(us-isob-|aws-iso-b-)/ then "sc2s.sgov.gov"
+                 when /\A(eu-isoe-|aws-iso-e-)/ then "cloud.adc-e.uk"
+                 when /\A(us-isof-|aws-iso-f-)/ then "csp.hci.ic.gov"
+                 when /\A(us-iso-|aws-iso-)/ then "c2s.ic.gov"
+                 when /\Aeusc-/ then "amazonaws.eu"
+                 else "amazonaws.com"
+                 end
+        "s3.#{region}.#{suffix}"
+      end
 
       def validate(params, allowed)
         params.each_key { |name| raise ArgumentError, "unexpected option #{name.inspect}" unless allowed.include?(name) }

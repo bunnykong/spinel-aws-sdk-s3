@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+root = File.expand_path("..", __dir__)
+ruby = ENV.fetch("RUBY", RbConfig.ruby)
+lock = ENV.fetch("S3_DOCKER_LOCK") { abort "Set S3_DOCKER_LOCK to the host's shared Docker lock file" }
+abort "Docker lock must be an existing readable file" unless File.file?(lock) && File.readable?(lock)
+abort "signing comparison failed" unless system(ruby, File.join(root, "oracle/signing.rb"))
+abort "protocol comparison failed" unless system(ruby, File.join(root, "test/support/loopback.rb"), "--gem")
+exec(ruby, File.join(root, "oracle/compare.rb"), *ARGV)

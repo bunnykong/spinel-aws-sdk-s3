@@ -16,10 +16,12 @@ raise "subresource vector" unless life.signature == "fea454ca298b7da1c68078a5d1b
 headers = {"host" => host, "date" => "Fri, 24 May 2013 00:00:00 GMT", "x-amz-storage-class" => "REDUCED_REDUNDANCY"}
 put = signer.authorize("PUT", "/test%24file.text", [], headers, OpenSSL::Digest::SHA256.hexdigest("Welcome to Amazon S3."), clock)
 raise "PUT vector" unless put.signature == "98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd"
+listing = signer.authorize("GET", "/", [["prefix", "J"], ["max-keys", "2"]], {"host" => host}, empty, clock)
+raise "listing vector" unless listing.signature == "34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7"
 if example_id
   url = signer.presign("GET", "/test.txt", [], {"host" => host}, 86400, clock)
   raise "query vector" unless url.end_with?("aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404")
-  puts "4 AWS SigV4 vectors passed"
+  puts "5 AWS SigV4 vectors passed"
 else
-  puts "3 AWS header vectors passed (set S3_SIGV4_EXAMPLE_ID for the published query vector)"
+  puts "4 AWS header vectors passed (set S3_SIGV4_EXAMPLE_ID for the published query vector)"
 end

@@ -20,6 +20,13 @@ east = Aws::S3::Client.new(**opts.merge(region: "us-east-1", force_path_style: t
 assert("forced path style", east.object_address("orchard", key) == "https://s3.amazonaws.com/orchard" + path)
 china = Aws::S3::Client.new(**opts.merge(region: "cn-north-1"))
 assert("China region", china.object_address("orchard") == "https://orchard.s3.cn-north-1.amazonaws.com.cn/")
+global = Aws::S3::Client.new(**opts.merge(region: "aws-global"))
+assert("global signing region", global.signer.region == "us-east-1")
+{"us-isob-east-1" => "sc2s.sgov.gov", "eu-isoe-west-1" => "cloud.adc-e.uk", "us-isof-south-1" => "csp.hci.ic.gov",
+ "us-iso-east-1" => "c2s.ic.gov", "eusc-de-east-1" => "amazonaws.eu"}.each do |region, suffix|
+  regional = Aws::S3::Client.new(**opts.merge(region: region))
+  assert("partition suffix", regional.object_address("orchard") == "https://orchard.s3.#{region}.#{suffix}/")
+end
 local = Aws::S3::Client.new(**opts.merge(endpoint: "http://localhost:9100/storage/"))
 assert("custom endpoint base path", local.object_address("orchard", key) == "http://localhost:9100/storage/orchard" + path)
 

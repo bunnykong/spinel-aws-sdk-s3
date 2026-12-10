@@ -18,13 +18,19 @@ module ProtocolCases
     raise "expected #{code}"
   rescue Aws::S3::Errors::ServiceError => e
     raise "expected #{code}, got #{e.class.name}" unless e.code == code && e.class.name == "Aws::S3::Errors::" + code
-    puts JSON.generate([code, e.context.http_response.status_code])
+    puts JSON.generate([code, e.message, e.context.http_response.status_code])
   end
 
   def self.common(one, three)
     h = one.head_object(bucket: "orchard", key: "checksums", checksum_mode: "ENABLED")
     puts JSON.generate([h.checksum_crc64nvme, h.checksum_sha256, h.checksum_type, h.parts_count,
                         h.content_length, h.etag, h.version_id, h.metadata, h.last_modified.utc.iso8601])
+    attrs = one.get_object_attributes(bucket: "orchard", key: "attributes",
+                                      object_attributes: %w[ETag Checksum ObjectParts StorageClass ObjectSize])
+    part = attrs.object_parts.parts.first
+    raise "missing combined attributes" unless attrs.etag == "joined" && attrs.object_size == 77 && part.size == 77
+    puts JSON.generate([attrs.etag, attrs.object_size, attrs.storage_class, attrs.checksum.checksum_sha256,
+                        attrs.checksum.checksum_type, attrs.object_parts.total_parts_count, part.part_number, part.checksum_crc64nvme])
     error("Forbidden") { one.head_object(bucket: "orchard", key: "denied") }
     error("PreconditionFailed") { one.head_object(bucket: "orchard", key: "condition") }
     error("NoSuchKey") { one.copy_object(bucket: "orchard", key: "embedded-copy", copy_source: "orchard/source") }
@@ -57,7 +63,7 @@ module ProtocolCases
     failed = false
     begin
       client.get_object(bucket: "orchard", key: "truncated-file", response_target: target)
-    rescue IOError, SystemCallError, Timeout::Error
+    rescue Seahorse::Client::NetworkingError
       failed = true
     end
     raise "partial file became visible" unless failed && File.binread(target) == "prior bytes"
@@ -66,8 +72,14 @@ module ProtocolCases
     begin
       client.get_object(bucket: "orchard", key: "truncated-block") { |chunk| received << chunk }
       raise "partial block download reported success"
-    rescue IOError, SystemCallError, Timeout::Error
+    rescue Seahorse::Client::NetworkingError
       raise "delivered bytes repeated" unless received == "half"
+    end
+    begin
+      client.get_object(bucket: "orchard", key: "caller-error") { |_chunk| raise IOError, "caller stopped" }
+      raise "lost caller exception"
+    rescue IOError => error
+      raise unless error.message == "caller stopped"
     end
     begin
       client.get_object(bucket: "orchard", key: "redirect")

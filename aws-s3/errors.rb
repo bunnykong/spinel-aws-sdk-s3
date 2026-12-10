@@ -2,6 +2,19 @@
 
 require "rexml/document"
 
+module Seahorse
+  module Client
+    class NetworkingError < StandardError
+      attr_reader :original_error
+
+      def initialize(error, message = nil)
+        @original_error = error
+        super(message || error.message)
+      end
+    end
+  end
+end
+
 module Aws
   module S3
     module Errors
@@ -50,7 +63,6 @@ module Aws
                  when 503 then "ServiceUnavailable"
                  else "Http#{status}Error"
                  end
-        message ||= code
         case code
         when "NotFound" then NotFound.new(code, message, context)
         when "PreconditionFailed" then PreconditionFailed.new(code, message, context)

@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "open3"
+require "tmpdir"
+
+STDOUT.sync = true
+root = File.expand_path("..", __dir__)
+ruby = ENV.fetch("RUBY", RbConfig.ruby)
+spin = ENV.fetch("SPINEL", "spinel")
+Dir.mktmpdir("s3pkg-unit-") do |dir|
+  Dir[File.join(root, "test", "*.rb")].sort.each do |source|
+    name = File.basename(source, ".rb")
+    bin = File.join(dir, name)
+    expected, ruby_status = Open3.capture2(ruby, "-I" + root, source)
+    abort "#{name} failed on Ruby" unless ruby_status.success?
+    abort "#{name} failed to compile" unless system(spin, "-I" + root, source, "-o", bin)
+    actual, native_status = Open3.capture2(bin)
+    abort "#{name} differs on Spinel" unless native_status.success? && actual == expected
+    print actual
+  end
+end
+exec(ruby, File.join(root, "test/support/loopback.rb"))
