@@ -30,11 +30,7 @@ module Aws
                      use_accelerate_endpoint use_dualstack_endpoint use_fips_endpoint request_checksum_calculation response_checksum_validation
                      s3_us_east_1_regional_endpoint profile ignore_configured_endpoint_urls correct_clock_skew]
         options.each_key do |key|
-          next if allowed.include?(key)
-          if Shapes::PROFILE_KEYS.include?(key.to_s)
-            raise Aws::Errors::UnsupportedConfigurationError, "unsupported AWS configuration: #{key}"
-          end
-          raise ArgumentError, "unsupported client option #{key.inspect}"
+          raise Aws::Errors::UnsupportedConfigurationError, "unsupported AWS configuration: #{key}" unless allowed.include?(key)
         end
         profile = Profile.new(options)
         region = profile.region

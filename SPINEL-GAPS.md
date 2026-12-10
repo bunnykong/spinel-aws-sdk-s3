@@ -1,6 +1,6 @@
 # Spinel compatibility
 
-These reductions ran on Spinel `faa18db1e4` and CRuby 4.0.7. Each block is a standalone Ruby program.
+These reductions ran on Spinel `faa18db1e4` and CRuby 4.0.7. Examples 1 through 9 are standalone Ruby programs. Example 10 generates its input on CRuby.
 
 ## 1. TLS keywords on Net::HTTP.start
 
@@ -173,3 +173,34 @@ The S3 response refuses an implicit walk from Spinel's Enumerable builtins in `e
 This keeps the caller's block and the network untouched. Explicit enumeration uses
 `each_page`, including the Enumerator returned by a blockless `each`. The workaround
 leaves the application's Hash methods alone.
+
+## 10. Large stack frame for a computed method name
+
+The 227-pair setter check asks each of 16 responses about reader and writer names computed at runtime.
+Spinel emits a large-stack-frame warning at each of the 16 sites. Keeping all setter calls and omitting
+the computed-name checks gives zero warnings. A standalone program reproduces the
+warning with ordinary Ruby accessors and one `respond_to?` call. The generated C tests the name
+against the methods on each possible receiver class.
+
+Run this example in a scratch directory. The generator takes the number of possible receiver classes.
+The `Fiber` enables Spinel's stack-frame diagnostic.
+
+```sh
+ruby - 48 > lookup.rb <<'RUBY'
+classes = (1..Integer(ARGV.fetch(0))).map { |i| "Row#{i}" }
+fields = (1..96).map { |i| ":field#{i}" }.join(", ")
+classes.each { |name| puts "class #{name}; attr_accessor #{fields}; end" }
+puts "rows = [#{classes.map { |name| name + '.new' }.join(', ')}]"
+puts 'Fiber.new { 1 }.resume'
+puts 'row = rows[ARGV.size]'
+puts 'field = ARGV.first || "field1="'
+puts 'p row.respond_to?(field)'
+RUBY
+ruby lookup.rb
+spinel lookup.rb -o lookup
+./lookup
+```
+
+CRuby 4.0.7 and Spinel `faa18db1e4` both print `true`. On arm64 Darwin the 48-class native build
+reports a 75,904-byte frame against a 65,536-byte limit. Eight classes give the same answer and compile
+without a warning.

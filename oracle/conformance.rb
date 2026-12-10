@@ -45,6 +45,9 @@ module Conformance
         raise "#{suite} call site failed: #{err.lines.first(4).join}" unless ok.success?
         rows = out.each_line.map { |line| JSON.parse(line) }
         raise "#{suite} missing or duplicate observations" if rows.empty? || rows.map(&:first).uniq.size != rows.size
+        if suite == "limits" && peer.requests.any? { |r| r["label"] == "refused-upload" }
+          raise "transmitted a refused upload"
+        end
         if suite.start_with?("member_setters_")
           bad = rows.find { |row| row[1] != "ok" || row[2].last != true }
           raise "modeled setter or reflection failed: #{bad.inspect}" if bad

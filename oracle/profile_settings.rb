@@ -61,6 +61,10 @@ module ProfileContracts
       ["profile policies", file+policy, "", policy_keys, policy_answer],
       ["credential policies", file, "[default]\n"+policy, policy_keys, policy_answer],
       ["environment policies", file+policy, "", {"AWS_RETRY_MODE"=>"adaptive","AWS_MAX_ATTEMPTS"=>"4"}, ["adaptive",4,"when_required","when_required",false]],
+      ["shared files replaced", file, "[default]\n" + KEYS.sub("=profile", "=apple"), {}, [["/local/orchard/note", "apple"]] * 3],
+      ["invalid profile skew", file+"correct_clock_skew=TRUE\n", "", {}, ["ArgumentError"]],
+      ["invalid environment skew", file, "", {"AWS_CORRECT_CLOCK_SKEW"=>"other"}, ["ArgumentError"]],
+      ["environment skew wins", file+"correct_clock_skew=other\n", "", {"AWS_CORRECT_CLOCK_SKEW"=>"true"}, local_answer],
       ["invalid attempts", file+"max_attempts=0\n", "", {}, ["ArgumentError"]],
       ["nil endpoint", file, "", {}, answer("us-east-1","s3.us-east-1.amazonaws.com")],
       ["higher environment setting", file+"defaults_mode=legacy\n", "", {"AWS_DEFAULTS_MODE"=>"standard"}, "AWS_DEFAULTS_MODE"],
@@ -86,19 +90,33 @@ module ProfileContracts
     peer = StoragePeer.new(tls_dir: dir)
     policy = "retry_mode=standard\nmax_attempts=1\nrequest_checksum_calculation=when_supported\nresponse_checksum_validation=when_required\n"
     begin
-      commands.each_value do |cmd|
-        %w[one-attempt when-required automatic trust].each do |label|
+      tls_error = ["Seahorse::Client::NetworkingError", "OpenSSL::SSL::SSLError"]
+      cases = {"one-attempt"=>["Aws::S3::Errors::SlowDown"], "when-required"=>"fixture", "automatic"=>'"written"',
+               "trust"=>"body\0end", "empty-ca"=>tls_error, "invalid-ca"=>tls_error, "missing-ca"=>tls_error, "idle-timeout"=>8}
+      ca_files = %w[empty-ca invalid-ca missing-ca].to_h { |name| [name, File.join(dir, name + ".pem")] }
+      File.write(ca_files.fetch("empty-ca"), "")
+      File.binwrite(ca_files.fetch("invalid-ca"), "-----BEGIN CERTIFICATE-----\n\xff\n-----END CERTIFICATE-----\n".b)
+      commands.each do |runtime, cmd|
+        cases.each do |label, answer|
           # Each client gets the first-attempt SlowDown response.
           peer.reset_counts
           url = peer.endpoint + "/" + label
-          File.write(config, DEFAULT + KEYS + policy + "endpoint_url=#{url}\nca_bundle=#{peer.ca_file}\n")
+          File.write(config, DEFAULT + KEYS + policy + "endpoint_url=#{url}\nca_bundle=#{ca_files.fetch(label, peer.ca_file)}\n")
           before = peer.requests.size
           vars = env.merge("S3_PROFILE_ENDPOINT"=>url, "AWS_REQUEST_CHECKSUM_CALCULATION"=>nil, "AWS_RESPONSE_CHECKSUM_VALIDATION"=>nil)
           out, err, ok = Open3.capture3(vars, *cmd, label)
           raise "#{label}: #{err.lines.first}" unless ok.success?
-          wanted = {"one-attempt"=>["Aws::S3::Errors::SlowDown"], "when-required"=>"fixture", "automatic"=>'"written"', "trust"=>"body\0end"}.fetch(label)
+          refused = label == "idle-timeout" && runtime != "gem"
+          result = JSON.parse(out)
+          matches = if refused
+                      result.first == "Aws::Errors::UnsupportedConfigurationError" && result.last.include?("http_idle_timeout")
+                    else
+                      result == answer
+                    end
           calls = peer.requests.drop(before)
-          raise "#{label}: response or attempt count" unless JSON.parse(out) == wanted && calls.size == 1
+          expected_calls = refused || ca_files.key?(label) ? 0 : 1
+          raise "#{label}/#{runtime}: response or attempt count" unless matches && calls.size == expected_calls
+          next if calls.empty?
           headers = calls.first.fetch("headers")
           if label == "automatic"
             raise "stored CRC32" unless headers["x-amz-sdk-checksum-algorithm"] == "CRC32" && headers["x-amz-checksum-crc32"] == "BeVA7g=="

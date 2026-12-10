@@ -34,16 +34,18 @@ For example, a typed batch delete needs an `ObjectIdentifier` for each object. A
 non-nil parameter or a wrong struct type raises `ArgumentError` before transmission.
 The presigner accepts a parameter hash with operation inputs and presign options.
 
-Upload bodies accept a binary String, a regular File, StringIO, Tempfile, or an IO-like object
-with `read` and `rewind`. Regular files stream from disk. StringIO and Tempfile also support direct replay. Other streams are
-spooled from their current position for signing and replay. The positioned-file and StringIO rules are in Limits.
+Upload a binary String or a stream that supports `read`, `rewind` and reports its total byte length with `size`.
+File, StringIO and Tempfile replay directly. Other sized streams are spooled for signing and replay.
+An automatic checksum reads the whole body from byte zero. Without one, start the stream at byte zero.
+An unsized stream raises `ArgumentError` before the package reads it or sends a request.
 
 For GET, omit the target for an in-memory body, pass a block that accepts `(chunk, headers)`,
 or pass `response_target:` with a String path, Pathname, Proc, or a writable IO supporting
 `write` and `rewind`. This includes File, StringIO, Tempfile and writable descriptors.
 An explicit target takes precedence over a block. A caller-owned IO is returned by identity
 and rewound when the HTTP attempt ends. A retry into that IO truncates it first and restarts
-the entire GET, even when the first attempt received zero bytes. An IO without `truncate`
+the entire GET, even when the first attempt received zero bytes. Following a redirect also clears any
+intermediate response written to that IO. An IO without `truncate`
 raises `Seahorse::Client::NetworkingError` on truncation and retains its existing contents,
 including any prefix overwritten by the first attempt. If the retry returns a service error,
 a File or StringIO contains the error response bytes and sits at position zero.
@@ -69,7 +71,7 @@ a File or StringIO contains the error response bytes and sits at position zero.
 - **Pages.** Use `each` or `each_page`, with a block or as an Enumerator. `next_page?`,
   `last_page?` and `next_page(overrides = {})` use the operation's continuation tokens.
   Asking for a page past the end raises `Aws::PageableResponse::LastPageError` with a
-  `response` reader. The first `next_page?` result is cached. Version listings request URL encoding by
+  `response` reader. A clone retains the first cached `next_page?` result. Version listings request URL encoding by
   default and decode returned keys. An explicit `encoding_type` preserves the encoded values.
 - **Context and headers.** `context` exposes `client`, `operation_name`, `params`,
   `retries` (zero on the first attempt) and `http_response`. A typed request keeps the original
@@ -78,6 +80,7 @@ a File or StringIO contains the error response bytes and sits at position zero.
   String or Symbol names for `[]`, `[]=`, `key?`, `has_key?`, `include?`, `delete` and
   `values_at`. They support `each`, `each_pair`, `keys`, `values`, `update`, `clear`,
   `to_h` and `to_hash`. Assignment stringifies values, including nil and false. Iteration uses lowercase String keys.
+  A saved header enumerator follows the original header hash through a later `clear`.
 - **Bodies.** An untargeted GET returns a rewound StringIO. A supplied IO keeps its own
   interface. A path returns a managed body supporting `read`, `write`, `size`, `open?`,
   `close` and `rewind`. Only an explicitly ranged path exposes `path` and `closed?`. For an
@@ -145,6 +148,7 @@ The default profile is `default`. Select another with `profile:` or `AWS_PROFILE
 Client calls and offline presigning use the same resolver.
 `AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE` override `~/.aws/config` and
 `~/.aws/credentials`. Config uses `[profile name]` and credentials uses `[name]`.
+Each process reads the two files once. Later clients and presigners reuse those profiles.
 Both use `[default]`. The pinned SDK also accepts bare or `profile`-prefixed section names in either file.
 File paths expand a leading `~`. Keys and section names are case-sensitive. A semicolon
 preceded by whitespace starts an inline comment. A trailing `#` in a value stays in the value.
@@ -175,7 +179,8 @@ disabled and no selected credentials, signing raises the corresponding missing-c
 
 DNS-compatible buckets use virtual hosts on regional and custom endpoints. Use `force_path_style: true`
 for a loopback fixture. FIPS aliases select the FIPS endpoint and the signing region. HTTPS verifies
-the peer and hostname. Set `ssl_ca_bundle:`, `AWS_CA_BUNDLE` or the profile's `ca_bundle` for a private CA. The client follows
+the peer and hostname. Set `ssl_ca_bundle:`, `AWS_CA_BUNDLE` or the profile's `ca_bundle` for a private CA. An unusable CA file
+raises `Seahorse::Client::NetworkingError` with an `OpenSSL::SSL::SSLError` as its `original_error`. The client follows
 a 307 redirect with an absolute HTTP(S) Location by default and preserves its raw query.
 A missing or relative Location raises `ArgumentError` before a second request. A nonempty
 redirected request body is supported only for a PUT on the same scheme, host and port.
@@ -217,13 +222,16 @@ HTTP 200 with an S3 error document raises the modeled exception. GET object byte
 - XML behavior follows the pinned REXML adapter. Flattened collections use `Aws::Xml::DefaultList`,
   whose empty value answers true to `nil?`. A present, wrapped tag set is an ordinary array.
   An omitted tag set is a default list.
-- **Positioned uploads.** A requested automatic checksum rewinds File, StringIO and Tempfile and
-  sends the whole object. Otherwise a nonzero position raises `ArgumentError` before sending and
-  leaves the cursor in place. The gem can rewind a positioned StringIO or send a partial File
-  while advertising its full size. A conflicting explicit `content_length` raises `ArgumentError`.
+- **Upload streams.** With an automatic checksum, a positioned stream sends its full body. Otherwise a
+  nonzero position raises `ArgumentError` before sending. A stream that exposes `pos` keeps that offset on refusal.
+  For a sized adapter without `pos`, the package checks the spooled byte count against its size before sending.
+  A conflicting explicit `content_length` also raises `ArgumentError`. The gem can send an unsized stream
+  without a length and receive `Aws::S3::Errors::MissingContentLength` (411). This package requires a
+  nonnegative integer byte size and raises `ArgumentError` before reading an unsized stream.
 - **Clock skew.** As in the gem, standard and adaptive modes correct a skewed signing time.
   Legacy mode and `AWS_CORRECT_CLOCK_SKEW=false` can retry with the original clock and return
-  the service error. `correct_clock_skew:` overrides the environment and profile setting.
+  the service error. `correct_clock_skew:` overrides the environment and profile setting. Only lowercase
+  `true` and `false` are valid in the environment and profile. Other values raise `ArgumentError`.
 - **JSON footprint.** Spinel links its JSON implementation even for a program that only calls
   HEAD. On the pinned compiler, moving the require into the serialization methods prevents
   compilation. Autoloading JSON or a small encoder also fails in the native loader. The

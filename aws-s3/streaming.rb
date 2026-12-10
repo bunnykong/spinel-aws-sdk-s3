@@ -17,7 +17,7 @@ module Seahorse
         alias include? key?
         alias has_key? key?
         def each
-          return enum_for(:each) unless block_given?
+          return @fields.enum_for(:each) unless block_given?
           @fields.each { |key, value| yield key, value }
           nil
         end

@@ -12,6 +12,21 @@ observe("canonical-headers-in-block") do
   client.get_object(params) { |_, h| seen << [h["ETag"], h[:etag], h["Content-Length"]] }
   seen.uniq
 end
+observe("saved-header-enumerator") do
+  headers = head.context.http_response.headers
+  headers.clear
+  headers[:Before] = 1
+  saved = headers.each_pair
+  headers.clear
+  headers[:After] = 2
+  [saved.to_a, headers.to_h]
+end
+observe("cloned-page-cache") do
+  page = peer_client("page-surface").list_objects_v2(bucket: "bucket")
+  before = page.next_page?
+  page.data.next_continuation_token = nil
+  [before, page.next_page?, page.clone.next_page?]
+end
 observe("response-json") do
   decoded = JSON.parse(head.to_json)
   [decoded.class.name, decoded.is_a?(Hash) && decoded["content_length"]]

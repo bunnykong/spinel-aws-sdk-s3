@@ -2,6 +2,7 @@ require_relative "common"
 require "net/http"
 require "base64"
 require "zlib"
+require_relative "../support/upload_stream"
 
 bucket = ENV.fetch("S3_CASE_BUCKET")
 url = ENV.fetch("S3_ENDPOINT")
@@ -22,6 +23,20 @@ begin
     expected = Base64.strict_encode64([Zlib.crc32(contents)].pack("N"))
     raise "missing stored CRC32" unless [head.checksum_crc32, get.checksum_crc32] == [expected, expected]
     [head.metadata, get.body.read == contents, get.checksum_validated, expected]
+  end
+  %w[whole offset unsized].each do |kind|
+    stream = kind == "unsized" ? OrchardStream.new : SizedOrchardStream.new
+    stream.read(2) if kind == "offset"
+    params = {bucket: bucket, key: "adapter/" + kind}
+    observe("put-adapter-" + kind) do
+      write = default_client.put_object(params.merge(body: stream, metadata: {"color"=>"green"}))
+      [write.etag, write.checksum_crc32]
+    end
+    observe("read-adapter-" + kind) do
+      head = client.head_object(params.merge(checksum_mode: "ENABLED"))
+      get = client.get_object(params.merge(checksum_mode: "ENABLED"))
+      [get.body.read, head.content_length, head.checksum_crc32, get.checksum_crc32, head.metadata]
+    end
   end
 ensure
   ENV["AWS_REQUEST_CHECKSUM_CALCULATION"] = saved if saved

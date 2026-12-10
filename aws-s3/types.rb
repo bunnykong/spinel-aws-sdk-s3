@@ -183,6 +183,7 @@ module Seahorse
         copied_data = @data.dup
         copied_data.freeze if freeze || (freeze.nil? && @data.frozen?)
         response = Response.build(copied_data, @context, @model)
+        response.instance_variable_set(:@has_next, @has_next)
         response.freeze if freeze || (freeze.nil? && frozen?)
         response
       end

@@ -11,12 +11,22 @@ module Aws
                      response_checksum_validation ignore_configured_endpoint_urls use_fips_endpoint
                      use_dualstack_endpoint s3_us_east_1_regional_endpoint].freeze
 
+      FILES_LOCK = Mutex.new
+
+      def self.shared_files
+        FILES_LOCK.synchronize do
+          @shared_files ||= begin
+            enabled = !ENV["AWS_SDK_CONFIG_OPT_OUT"]
+            config = enabled ? sections(ENV["AWS_CONFIG_FILE"] || "~/.aws/config") : {}
+            [enabled, config, sections(ENV["AWS_SHARED_CREDENTIALS_FILE"] || "~/.aws/credentials")]
+          end
+        end
+      end
+
       def initialize(options)
         @options = options
-        @config_enabled = !ENV["AWS_SDK_CONFIG_OPT_OUT"]
+        @config_enabled, @sections, key_sections = Profile.shared_files
         name = options[:profile] || ENV["AWS_PROFILE"]
-        @sections = @config_enabled ? sections(ENV["AWS_CONFIG_FILE"] || "~/.aws/config") : {}
-        key_sections = sections(ENV["AWS_SHARED_CREDENTIALS_FILE"] || "~/.aws/credentials")
         selected = name || "default"
         @config = @sections.fetch(selected, {})
         @settings = @config.merge(key_sections.fetch(selected, {}))
@@ -46,6 +56,9 @@ module Aws
           raise ArgumentError, "#{key} must be a boolean"
         end
         value = setting(key, env_name, default).to_s
+        if key == :correct_clock_skew && !%w[true false].include?(value)
+          raise ArgumentError, "correct_clock_skew must be true or false"
+        end
         value = value.downcase if key == :ignore_configured_endpoint_urls
         value == "true"
       end
@@ -138,7 +151,7 @@ module Aws
         raise Aws::Errors::UnsupportedConfigurationError, "unsupported AWS configuration: #{name}"
       end
 
-      def sections(path)
+      def self.sections(path)
         result = {}
         section = nil
         group = nil
@@ -161,6 +174,7 @@ module Aws
       rescue Errno::ENOENT, Errno::EACCES
         {}
       end
+      private_class_method :sections
     end
   end
 end

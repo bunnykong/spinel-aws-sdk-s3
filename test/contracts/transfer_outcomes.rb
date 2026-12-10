@@ -19,7 +19,7 @@ params = {bucket: "bucket",key: "record"}
   end
 end
 
-["descriptor-zero","descriptor-half","file-terminal","memory-terminal","file-restart","memory-restart"].each do |kind|
+["descriptor-zero","descriptor-half","file-terminal","memory-terminal","file-restart","memory-restart","file-redirect","memory-redirect"].each do |kind|
   name = "sink-" + kind
   path = File.join(ENV.fetch("S3_CASE_DIR"), name)
   io = if kind.start_with?("descriptor")
@@ -33,6 +33,10 @@ end
   begin
     io.write("prior") if kind.start_with?("descriptor")
     io.rewind
+    if kind.end_with?("redirect")
+      io.write("previous value")
+      io.seek(1)
+    end
     begin
       r = peer_client(name, {max_attempts: 2}).get_object(params.merge(response_target: io))
       result = ["ok", r.body.equal?(io)]

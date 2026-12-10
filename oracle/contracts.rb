@@ -87,6 +87,9 @@ module Contracts
       end
       requests.each do |r|
         next if runtime == "gem" && r["label"].match?(/\Aupload-suffix(?:_default)?-(file|tempfile)\z/)
+        if r["label"].start_with?("upload-adapter-")
+          check.call(r["headers"]["x-amz-checksum-crc32"] == "8Qt2ww==", "adapter checksum")
+        end
         check.call(r["bytes"] == 6 && r["sha256"] == Digest::SHA256.hexdigest("sample"), "upload bytes for #{r['label']}")
       end
     when "response"

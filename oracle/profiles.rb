@@ -93,10 +93,10 @@ module ProfileContracts
       commands["gem"] = [ruby, "-r" + File.join(__dir__, "provider_selection"), SOURCE] if oracle
       cases.each do |name, cc, kc, env, expected|
         default_files = name == "default paths"
-        File.write(default_files ? File.join(dir, ".aws/config") : config, cc)
-        File.write(default_files ? File.join(dir, ".aws/credentials") : credentials, kc)
         commands.each do |runtime, cmd|
           next if runtime == "gem" && expected.is_a?(String)
+          File.write(default_files ? File.join(dir, ".aws/config") : config, cc)
+          File.write(default_files ? File.join(dir, ".aws/credentials") : credentials, kc)
           wanted = expected.is_a?(Hash) ? expected.fetch(runtime == "gem" ? :sdk : :refusal) : expected
           out, err, status = Open3.capture3(base.merge(env), *cmd, name)
           raise "#{name}/#{runtime}: #{err.lines.first(2).join}" unless status.success?
@@ -107,7 +107,7 @@ module ProfileContracts
       end
       File.write(credentials, "")
       check_transfers(dir, commands, base, config)
-      puts "profile transfers PASS (4 loopback TLS cases per client)"
+      puts "profile transfers PASS (8 loopback TLS cases per client)"
       puts "profiles PASS (#{cases.size} isolated profile and provider cases)"
     end
   end

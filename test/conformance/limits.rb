@@ -1,4 +1,5 @@
 require_relative "common"
+require_relative "../support/upload_stream"
 
 # Package-specific contracts. Use the independently known check values for
 # "123456789", including the two algorithms that require CRT in the SDK.
@@ -34,6 +35,14 @@ unsupported("credential provider", "credentials") { Aws::S3::Client.new(options.
 unsupported("plugins", "handlers") { Aws::S3::Client.new(options.merge(handlers: [])) }
 unsupported("cross-service bucket ARN", "bucket") { client.get_object(params.merge(bucket: "arn:aws:s3:eu-west-2:000000000000:accesspoint/pear")) }
 unsupported("directory bucket", "--x-s3") { client.get_object(params.merge(bucket: "orchard--test--x-s3")) }
+adapter_client = peer_client("refused-upload")
+unsized = OrchardStream.new
+unsupported("unsized upload", "size") { adapter_client.put_object(params.merge(body: unsized)) }
+raise "read an unsized body" unless unsized.reads.zero?
+positioned = SizedOrchardStream.new
+positioned.read(2)
+unsupported("positioned adapter", "rewind") { adapter_client.put_object(params.merge(body: positioned)) }
+raise "moved a refused adapter" unless positioned.pos == 2
 unsupported("declared upload size", "content_length") { client.put_object(params.merge(body: "one", content_length: 1)) }
 unsupported("unknown upload checksum", "XXHASH64") { client.put_object(params.merge(body: "one", checksum_algorithm: "XXHASH64")) }
 unsupported("unknown nested field", "versoin_id") do

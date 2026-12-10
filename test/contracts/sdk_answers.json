@@ -23,6 +23,8 @@
   "response": [
     ["canonical-headers-from-response","ok",["\"sample\"","\"sample\"","\"sample\"","8"]],
     ["canonical-headers-in-block","ok",[["\"sample\"","\"sample\"","8"]]],
+    ["saved-header-enumerator","ok",[[["before","1"]],{"after":"2"}]],
+    ["cloned-page-cache","ok",[true,true,true]],
     ["response-json","ok",["Hash",8]],
     ["full-response-json","ok",{"last_modified":"2025-03-04 05:06:07 +0000","content_length":8,"etag":"\"sample\"","version_id":"null","content_type":"application/octet-stream","metadata":{"mixed":"blue"}}],
     ["struct-json","ok",false],
@@ -110,7 +112,9 @@
     ["upload-suffix_default-tempfile",["error","Seahorse::Client::NetworkingError","Net::ReadTimeout"],6,""],
     ["upload-suffix_checksum-tempfile",["ok","\"stored\""],6,""],
     ["upload-suffix_optin-tempfile",["ok","\"stored\""],6,""],
-    ["upload-noreply-tempfile",["error","Seahorse::Client::NetworkingError","EOFError"],6,""]
+    ["upload-noreply-tempfile",["error","Seahorse::Client::NetworkingError","EOFError"],6,""],
+    ["upload-adapter-zero","ok",["\"stored\"",6]],
+    ["upload-adapter-offset","ok",["\"stored\"",6]]
   ],
   "checksums": [
     ["limits-digest-crc32","ok","123456789"],
@@ -189,6 +193,8 @@
     ["sink-memory-terminal",["error","Aws::S3::Errors::NoSuchKey"],0,"<Error><Code>NoSuchKey</Code><Message>fixture message</Message></Error>"],
     ["sink-file-restart",["ok",true],0,"XY"],
     ["sink-memory-restart",["ok",true],0,"XY"],
+    ["sink-file-redirect",["ok",true],0,"XY"],
+    ["sink-memory-redirect",["ok",true],0,"XY"],
     ["redirect-query","ok",["/redirect-query-final/key?flag&value=a+b&other=a%2Bb",0]],
     ["redirect-absent","error","ArgumentError"],
     ["redirect-retry","ok",["done",1]]

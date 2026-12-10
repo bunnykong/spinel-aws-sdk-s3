@@ -22,6 +22,10 @@ class ContractPeer < ConformancePeer
       conditions = headers["if-match"].to_s.split(",").map(&:strip)
       return failure("PreconditionFailed", 412) unless conditions.empty? || conditions.include?("*") || conditions.include?('"new"')
       return [206, {"ETag"=>'"new"', "Content-Range"=>"bytes 4-7/8"}, current.byteslice(4,4)]
+    when "restarted-final" then return [200, {}, "XY"]
+    when /\Asink-.*-redirect\z/
+      return [200, {"Content-Length"=>"8", "ETag"=>V1}, "AB"] if count == 1
+      return [307, {"Location"=>@endpoint + "/restarted-final/key"}, "<Error><Code>TemporaryRedirect</Code></Error>"]
     when /\Asink-/
       return [200, {"Content-Length"=>"8","ETag"=>'"one"'}, label.include?("-zero") ? "" : "ABCD"] if count == 1
       return failure("NoSuchKey",404) if label.include?("terminal")

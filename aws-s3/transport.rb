@@ -23,21 +23,25 @@ module Aws
           @reopened = File.open(body.path, "rb")
           body = @reopened
         end
-        if body.is_a?(String)
-          @io = StringIO.new(body)
-        elsif (body.is_a?(File) && body.stat.file?) || body.is_a?(StringIO) || body.is_a?(Tempfile)
-          if !body.pos.zero? && !calculate_checksum
-            raise ArgumentError, "rewind a positioned upload body or request an automatic checksum"
-          end
+        body = StringIO.new(body) if body.is_a?(String)
+        @size = body.size if body.respond_to?(:size) && (!body.is_a?(File) || body.stat.file?)
+        unless @size.is_a?(Integer) && @size >= 0
+          raise ArgumentError, "upload body must report its total byte size"
+        end
+        if !calculate_checksum && body.respond_to?(:pos) && body.pos != 0
+          raise ArgumentError, "rewind a positioned upload body or request an automatic checksum"
+        end
+        if body.is_a?(File) || body.is_a?(StringIO) || body.is_a?(Tempfile)
           @io = body
         else
+          body.rewind if calculate_checksum
           @owned = Tempfile.create("s3-upload", binmode: true)
           while (part = body.read(CHUNK)) && !part.empty?
             @owned.write(part)
           end
+          raise ArgumentError, "upload bytes must match size; rewind the body" unless @owned.size == @size
           @io = @owned
         end
-        @size = @io.size
         digest = OpenSSL::Digest.new("SHA256")
         each_chunk { |chunk| digest.update(chunk) }
         @sha256 = digest.hexdigest
@@ -204,6 +208,7 @@ module Aws
                 uri = location
                 pairs = []
               end
+              reader.reset_target
               next
             end
             throttled = @policy.throttled?(error.code, response.status_code)
@@ -256,11 +261,13 @@ module Aws
       def certificate_store
         return @store if @store
         # Spinel does not yet expose Store#add_file (SPINEL-GAPS.md).
-        certs = File.read(@config.ssl_ca_bundle).scan(/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/m)
-        raise ArgumentError, "CA bundle contains no certificates" if certs.empty?
+        certs = File.binread(@config.ssl_ca_bundle).scan(/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/m)
+        raise OpenSSL::SSL::SSLError, "CA bundle contains no certificates" if certs.empty?
         store = OpenSSL::X509::Store.new
         certs.each { |pem| store.add_cert(OpenSSL::X509::Certificate.new(pem)) }
         @store = store
+      rescue SystemCallError, OpenSSL::X509::CertificateError, OpenSSL::X509::StoreError => error
+        raise OpenSSL::SSL::SSLError, error.message
       end
 
       def build_request(method, uri, pairs, headers, payload)

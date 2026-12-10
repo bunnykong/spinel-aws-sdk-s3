@@ -1,5 +1,6 @@
 # CRuby test peer. Every listener and redirect stays on an ephemeral loopback port.
 require "socket"
+require "openssl"
 require "uri"
 require "digest"
 require "json"
@@ -23,7 +24,6 @@ class ConformancePeer
     @workers = []
     listener = @server
     if tls_dir
-      require "openssl"
       key = OpenSSL::PKey::RSA.new(2048)
       cert = OpenSSL::X509::Certificate.new
       cert.version, cert.serial = 2, 1
@@ -56,7 +56,11 @@ class ConformancePeer
     end
     @thread = Thread.new do
       loop do
-        socket = listener.accept
+        begin
+          socket = listener.accept
+        rescue OpenSSL::SSL::SSLError
+          next  # A client testing an unusable CA can reject the handshake.
+        end
         @workers << Thread.new(socket) do |s|
           begin
             serve(s)

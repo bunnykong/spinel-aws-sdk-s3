@@ -1,5 +1,6 @@
 require_relative "../conformance/common"
 require "tempfile"
+require_relative "../support/upload_stream"
 params = {bucket: "bucket", key: "record"}
 path = File.join(ENV.fetch("S3_CASE_DIR"), "cursor")
 File.binwrite(path, "sample")
@@ -38,5 +39,15 @@ File.binwrite(path, "sample")
         file.close
       end
     end
+  end
+end
+
+%w[zero offset].each do |position|
+  label = "upload-adapter-" + position
+  stream = SizedOrchardStream.new
+  stream.read(2) if position == "offset"
+  observe(label) do
+    result = peer_client(label, request_checksum_calculation: "when_supported").put_object(params.merge(body: stream))
+    [result.etag, stream.pos]
   end
 end
