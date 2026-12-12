@@ -219,3 +219,63 @@ CRuby 4.0.7 prints `[[["first", "2"], ["second", "3"]], nil]`.
 Spinel `faa18db1e4` prints `[[["first", "1"]], 1]`. The temporary workaround in
 `Headers#each` captures the hash in an `Enumerator.new` block and reads it when iteration starts.
 Clearing the headers replaces the hash, so a saved enumerator retains the earlier entries.
+
+## 12. TLS setup reads system roots even with an explicit store
+
+Run in an empty directory on arm64 macOS. Each number is the mean CPU time in microseconds for
+100 verified TLS starts against one loopback peer. Both clients pass the same explicit store on
+every connection. Only the default file changes. The program needs no AWS account or package.
+
+| Client | System default file | One test certificate |
+| --- | ---: | ---: |
+| CRuby 4.0.7 with YJIT | 383 | 383 |
+| Spinel faa18db1e4 | 3502 | 319 |
+
+In `packages/openssl/sp_openssl.c`, `sp_ssl_setup` calls `SSL_CTX_set_default_verify_paths`
+before `SSL_CTX_set1_cert_store` replaces that store. CRuby uses the supplied store directly.
+Caching a Ruby store cannot remove this cost on Spinel. Reusing a live session avoids a new handshake.
+The one-certificate file is a test control only. Keep system trust settings unchanged in applications.
+
+```sh
+set -eu
+cat > client.rb <<'RUBY'
+require "net/http"
+require "openssl"
+store = OpenSSL::X509::Store.new
+store.add_cert(OpenSSL::X509::Certificate.new(File.read("test.pem")))
+total = 0.0
+100.times do
+  h = Net::HTTP.new("127.0.0.1", ARGV[0].to_i, nil)
+  h.use_ssl = true
+  h.verify_mode = OpenSSL::SSL::VERIFY_PEER
+  h.cert_store = store
+  t = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+  h.start
+  total += Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - t
+  h.finish
+end
+puts (total * 10_000).round
+RUBY
+"${SPINEL:-spinel}" client.rb -o client
+ruby -ropenssl -rsocket - <<'RUBY'
+ctx = OpenSSL::SSL::SSLContext.new
+ctx.key = OpenSSL::PKey::RSA.new(2048)
+cert = OpenSSL::X509::Certificate.new
+cert.version, cert.serial = 2, 1
+cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=loopback")
+cert.public_key = ctx.key.public_key
+cert.not_before, cert.not_after = Time.now - 60, Time.now + 600
+cert.add_extension(OpenSSL::X509::ExtensionFactory.new.create_extension("subjectAltName", "IP:127.0.0.1"))
+cert.sign(ctx.key, OpenSSL::Digest.new("SHA256"))
+ctx.cert = cert
+File.write("test.pem", cert.to_pem)
+tcp = TCPServer.new("127.0.0.1", 0)
+server = OpenSSL::SSL::SSLServer.new(tcp, ctx)
+Thread.new { loop { server.accept.close } }
+[["ruby","--yjit","client.rb"], ["./client"]].each do |cmd|
+  [nil, "test.pem"].each do |file|
+    abort unless system({"SSL_CERT_FILE"=>file}, *cmd, tcp.local_address.ip_port.to_s)
+  end
+end
+RUBY
+```
