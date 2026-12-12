@@ -9,6 +9,12 @@ observe("list/omitted-fields") do
   item = page.contents.first
   [page.is_truncated, item.key, item.size, item.last_modified]
 end
+%w[values-times values-bad-time].each do |label|
+  observe("list/" + label) do
+    page = peer_client(label).list_objects_v2(bucket: "bucket")
+    page.contents.map { |object| [object.last_modified.to_f, object.last_modified.utc?] }
+  end
+end
 %w[echo noecho].each do |kind|
   observe("versions/" + kind) do
     page = peer_client("values-versions-" + kind).list_object_versions(bucket: "bucket", prefix: "v")

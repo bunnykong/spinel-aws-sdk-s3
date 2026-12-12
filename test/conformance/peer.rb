@@ -221,6 +221,12 @@ class ConformancePeer
         "<Tag><Key>cdata</Key><Value>a<![CDATA[<&>]]>z</Value></Tag></TagSet></Tagging>"]
     when "values-v2"
       return [200, {}, "<ListBucketResult><Contents><Key/><Size>0</Size></Contents></ListBucketResult>"]
+    when "values-times", "values-bad-time"
+      times = ["2024-02-29T17:26:27.193Z", "2025-12-31T23:59:59Z", "2026-01-01T03:30:00+03:30",
+               "2026-01-01T00:00:00.123456789Z", "Thu, 01 Jan 2026 00:00:00 GMT", "1735787045.125"]
+      times = ["not-a-date"] if label == "values-bad-time"
+      entries = times.map { |t| "<Contents><LastModified>#{t}</LastModified></Contents>" }.join
+      return [200, {}, "<ListBucketResult>#{entries}</ListBucketResult>"]
     when /\Avalues-versions/
       marker = label.end_with?("noecho") ? "" : "<EncodingType>url</EncodingType>"
       return [200, {}, "<ListVersionsResult>#{marker}<NextKeyMarker>%2B%20x</NextKeyMarker>" +

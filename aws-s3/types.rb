@@ -148,7 +148,7 @@ module Aws
         case ref.type
         when :integer, :long then text.to_i
         when :boolean then text == "true"
-        when :timestamp then Time.at(Time.parse(text).to_f).utc
+        when :timestamp then xml_time(text)
         else
           if decode_keys && %i[key key_marker next_key_marker prefix delimiter].include?(ref.name)
             URI.decode_www_form_component(text.gsub(/%(?![0-9A-Fa-f]{2})/, "%25"))
@@ -156,6 +156,19 @@ module Aws
             text
           end
         end
+      end
+
+      # S3 returns a UTC timestamp for every listed object. Avoid the general
+      # date parser for that form, but keep the SDK's Float round trip.
+      def self.xml_time(text)
+        seconds = case text
+                  when /\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z\z/ then Time.iso8601(text).to_f
+                  when /^[\d.]+$/ then text.to_f
+                  else Time.parse(text).to_f
+                  end
+        Time.at(seconds).utc
+      rescue ArgumentError
+        raise "unhandled timestamp format `#{text}'"
       end
     end
   end
