@@ -186,11 +186,31 @@ module Aws
       end
     end
 
+    # Bind the endpoint to one attempt. The client may be shared by threads
+    # following different redirects. Only the idle connections are shared.
+    class PooledConnection
+      def initialize(config, uri)
+        @config = config
+        @uri = uri
+      end
+
+      def request(req)
+        ConnectionPool.for(@config).session_for(@uri) do |http|
+          http.prepare(req, @config.http_continue_timeout)
+          http.request(req) { |res| yield res }
+        end
+      end
+    end
+
     class Transport
       def initialize(signer, config)
         @signer = signer
         @config = config
         @policy = RetryPolicy.new(config)
+      end
+
+      def connection(uri)
+        PooledConnection.new(@config, uri)
       end
 
       def request(request, address, context, target = nil, &consumer)
@@ -222,11 +242,8 @@ module Aws
             @policy.before_send
             req = build_request(request.model.verb, uri, pairs, headers, payload)
             wire = nil
-            ConnectionPool.for(@config).session_for(uri) do |http|
-              http.prepare(req, @config.http_continue_timeout)
-              http.request(req) do |res|
-                wire = reader.read(res, resume_at)
-              end
+            connection(uri).request(req) do |res|
+              wire = reader.read(res, resume_at)
             end
             reader.finish(wire)
             @policy.success(cost)
