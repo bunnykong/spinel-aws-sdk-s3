@@ -7,7 +7,9 @@ module Aws
     Config = Struct.new(:region, :credentials, :endpoint, :force_path_style, :retry_mode,
                         :max_attempts, :retry_limit, :http_open_timeout, :http_read_timeout, :follow_redirects, :ssl_ca_bundle, :use_accelerate_endpoint,
                         :use_dualstack_endpoint, :use_fips_endpoint, :request_checksum_calculation, :response_checksum_validation,
-                        :s3_us_east_1_regional_endpoint, :correct_clock_skew)
+                        :s3_us_east_1_regional_endpoint, :correct_clock_skew,
+                        :http_idle_timeout, :http_continue_timeout, :http_proxy, :ssl_verify_peer, :ssl_ca_store,
+                        :ssl_timeout, :ssl_ca_directory, :ssl_cert, :ssl_key)
 
     class Resource
       def initialize(*)
@@ -27,6 +29,7 @@ module Aws
       def initialize(options = {})
         allowed = %i[region credentials access_key_id secret_access_key session_token account_id endpoint force_path_style
                      max_attempts retry_limit retry_mode http_open_timeout http_read_timeout follow_redirects ssl_ca_bundle
+                     http_idle_timeout http_continue_timeout http_proxy ssl_verify_peer ssl_ca_store ssl_timeout ssl_ca_directory ssl_cert ssl_key
                      use_accelerate_endpoint use_dualstack_endpoint use_fips_endpoint request_checksum_calculation response_checksum_validation
                      s3_us_east_1_regional_endpoint profile ignore_configured_endpoint_urls correct_clock_skew]
         options.each_key do |key|
@@ -69,7 +72,10 @@ module Aws
                              dual, fips,
                              profile.checksum_policy(:request_checksum_calculation),
                              profile.checksum_policy(:response_checksum_validation),
-                             east, profile.flag(:correct_clock_skew, "AWS_CORRECT_CLOCK_SKEW", true))
+                             east, profile.flag(:correct_clock_skew, "AWS_CORRECT_CLOCK_SKEW", true),
+                             options.fetch(:http_idle_timeout, 5), options.fetch(:http_continue_timeout, 1),
+                             options[:http_proxy], options.fetch(:ssl_verify_peer, true), options[:ssl_ca_store],
+                             options[:ssl_timeout], options[:ssl_ca_directory], options[:ssl_cert], options[:ssl_key])
         @transport = Transport.new(@signer, @config)
       end
 

@@ -279,3 +279,85 @@ Thread.new { loop { server.accept.close } }
 end
 RUBY
 ```
+
+## 13. Proxies, continue timeouts and TLS options on Net::HTTP
+
+Run this in an empty directory. Creating the clients does not open a connection.
+
+```sh
+cat > options.rb <<'RUBY'
+require "net/http"
+http = Net::HTTP.new("127.0.0.1", 1, nil)
+p [:proxy_address=, :continue_timeout=, :ca_path=, :cert=, :key=].map { |m| http.respond_to?(m) }
+begin
+  Net::HTTP.new("127.0.0.1", 1, "127.0.0.1", 2)
+  puts "configured"
+rescue NotImplementedError
+  puts "unsupported"
+end
+RUBY
+ruby options.rb
+spinel options.rb -o options
+./options
+```
+
+CRuby prints five true values and `configured`. Spinel prints five false values and
+`unsupported`. Until those setters are available, the package uses the native
+Net::HTTP connection hook to reach an HTTP proxy. For HTTPS it opens a CONNECT tunnel
+and lets Net::HTTP perform TLS with the origin name. The upload hook waits for the
+configured continue timeout. The native client rejects TLS options it cannot apply.
+
+## 14. A failed handshake affects the next read on another connection
+
+With the local certificate from example 12, use a loopback HTTPS server that keeps
+HTTP/1.1 sessions open and returns 200 to HEAD. Pass its port in `TLS_PORT` and the
+path to its self-signed certificate in `TLS_CA`. The second connection uses system
+trust and must reject the test certificate. Run once without `RESET` and once with
+`RESET=1`.
+
+```sh
+cat > sibling.rb <<'RUBY'
+require "net/http"
+require "openssl"
+def connection(port)
+  h = Net::HTTP.new("127.0.0.1", port, nil)
+  h.use_ssl = true
+  h.verify_mode = OpenSSL::SSL::VERIFY_PEER
+  h.max_retries = 0
+  h
+end
+port = ENV.fetch("TLS_PORT").to_i
+good = connection(port)
+store = OpenSSL::X509::Store.new
+store.add_cert(OpenSSL::X509::Certificate.new(File.read(ENV.fetch("TLS_CA"))))
+good.cert_store = store
+good.start
+puts good.head("/first").code
+begin
+  connection(port).start
+rescue OpenSSL::SSL::SSLError
+  puts "rejected"
+  OpenSSL::SSL::SSLContext.new.min_version = nil if ENV["RESET"]
+end
+begin
+  puts good.head("/next").code
+rescue OpenSSL::SSL::SSLError => e
+  puts e.message
+end
+good.finish
+RUBY
+ruby sibling.rb
+spinel sibling.rb -o sibling
+./sibling
+RESET=1 ./sibling
+```
+
+The peer received both HEADs on the first connection in every run. CRuby prints
+`200`, `rejected`, `200`. Spinel instead ends with `SSL_read` and `shutdown while in init`.
+With RESET it agrees with CRuby. In the pinned openssl package a failed
+`connect_nonblock` leaves the handle for `sysclose`, which calls `SSL_shutdown`.
+The blocking handshake uses `Native.discard` on failure and clears the error queue.
+The temporary workaround in `UploadConnection#connect` uses the bounds check on a
+throwaway SSLContext to clear that thread's queue. It leaves both live connections'
+trust settings alone and raises the original error. Remove it when Spinel discards
+the failed handshake cleanly.

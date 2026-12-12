@@ -112,7 +112,7 @@ Requesting an unavailable automatic upload algorithm raises `ArgumentError` befo
 The transport sends checksum headers and signs the payload SHA-256, including on HTTPS.
 The SDK can send the checksum in a trailer or sign TLS body bytes as `UNSIGNED-PAYLOAD`.
 The checksum algorithm, digest, object bytes and metadata remain the same in either encoding.
-A nonempty upload uses `Expect: 100-continue` unless the Accelerate option disables it.
+A nonempty upload uses `Expect: 100-continue` with a positive continue timeout and Accelerate off.
 An immediate precondition failure leaves a File unread. With an automatic checksum,
 the same failure leaves a sized adapter rewound. If a peer consumes the body and
 closes before returning headers, the cursor records the bytes consumed.
@@ -196,6 +196,22 @@ take precedence over their `AWS_` environment variables and then profile setting
 Without retry overrides the pinned SDK uses legacy mode, with three retries after the first
 attempt. In standard and adaptive modes `max_attempts` includes the first attempt. The SDK's retry
 code tables cover throttling, server, timeout and bad-digest responses.
+
+Clients share idle HTTP sessions by scheme, host, port, proxy, timeouts and TLS settings.
+Each request has exclusive use of a session until its body is read. The next checkout
+drops stale sessions. The defaults in seconds are 15 for `http_open_timeout:`, 60 for
+`http_read_timeout:`, 5 for `http_idle_timeout:` and 1 for `http_continue_timeout:`.
+A zero or nil continue timeout omits Expect. A closed idle socket can reconnect before
+a write. A failed request discards its connection and uses the SDK retry budget.
+Call `Aws.empty_connection_pools!` in a forked child before starting worker threads.
+
+Use `http_proxy:` with an HTTP URI for both HTTP and HTTPS destinations. HTTPS uses
+a CONNECT tunnel. Peer verification is on by default. Use `ssl_ca_bundle:` or
+`ssl_ca_store:` for private trust roots. On Spinel `faa18db1e4`, Net::HTTP lacks
+the setters for a CA directory, client certificate and client key. A verified HTTPS
+request with `ssl_ca_directory:`, `ssl_cert:`, `ssl_key:` or a combined store and
+bundle raises `Aws::Errors::UnsupportedConfigurationError` there. Spinel accepts
+`ssl_timeout:` but does not cache TLS sessions across connections.
 
 Rescue `Aws::Errors::ServiceError` for all modeled service failures or a named class under
 `Aws::S3::Errors`. Errors carry the service code, message and HTTP context. A write that returns

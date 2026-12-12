@@ -7,6 +7,7 @@ require "tempfile"
 require "base64"
 require_relative "streaming"
 require_relative "retries"
+require_relative "connection_pool"
 
 module Aws
   module S3
@@ -105,12 +106,68 @@ module Aws
     # CRuby handles Expect in Net::HTTP itself. Spinel exposes the body-stream
     # writer separately and skips informational replies in its response reader.
     class UploadConnection < Net::HTTP
-      attr_accessor :wait_for_upload
+      attr_accessor :last_used
+
+      def configure_proxy(proxy)
+        user = URI.decode_www_form_component(proxy.user) if proxy.user
+        password = URI.decode_www_form_component(proxy.password) if proxy.password
+        if respond_to?(:proxy_address=)
+          self.proxy_address = proxy.hostname
+          self.proxy_port = proxy.port
+          self.proxy_user = user
+          self.proxy_pass = password
+        else
+          @forward_proxy = proxy
+          @proxy_auth = "Basic " + Base64.strict_encode64("#{user}:#{password}") if user
+        end
+      end
+
+      def prepare(req, timeout)
+        @wait_for_upload = req["expect"] ? timeout : nil
+        if @forward_proxy && !use_ssl?
+          req.path.prepend("http://" + req["host"])
+          req["proxy-authorization"] = @proxy_auth if @proxy_auth
+        end
+      end
 
       private
 
+      def end_transport(req, res)
+        super
+        @last_used = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      end
+
+      def connect
+        super
+      rescue OpenSSL::SSL::SSLError, Net::OpenTimeout
+        # Temporary for Spinel (SPINEL-GAPS.md, 14). Its failed handshake
+        # leaves a shutdown error for the next socket on this thread. The
+        # bounds check drains that queue on a separate, unused context.
+        if use_ssl? && OpenSSL::SSL::SSLContext.respond_to?(:check_proto)
+          OpenSSL::SSL::SSLContext.new.min_version = nil
+        end
+        raise
+      end
+
+      # Temporary for Spinel's missing proxy arguments (SPINEL-GAPS.md, 13).
+      # Use Net::HTTP's timed I/O and response parser before its TLS handshake.
+      def connect_with_timeout
+        return super unless @forward_proxy
+        @socket = TCPSocket.new(@forward_proxy.hostname, @forward_proxy.port, connect_timeout: @open_timeout)
+        if use_ssl?
+          target = "#{address}:#{port}"
+          headers = "CONNECT #{target} HTTP/1.1\r\nHost: #{target}\r\n"
+          headers << "Proxy-Authorization: #{@proxy_auth}\r\n" if @proxy_auth
+          wire_write(headers + "\r\n")
+          read_response("HEAD", false).value
+        end
+        @socket
+      rescue IO::TimeoutError
+        raise Net::OpenTimeout
+      end
+
       def write_body_stream(io, chunked, length)
-        if @wait_for_upload && length > 0 && IO.select([@socket], nil, nil, 1)
+        if @wait_for_upload && length > 0 && IO.select([@socket], nil, nil, @wait_for_upload)
           @wire_socket = @socket
           loop do
             status = wire_gets
@@ -122,7 +179,7 @@ module Aws
             end
             while (line = wire_gets) && !line.strip.empty?
             end
-            break if code == 100 || (@wire_buffer.empty? && !IO.select([@socket], nil, nil, 1))
+            break if code == 100 || (@wire_buffer.empty? && !IO.select([@socket], nil, nil, @wait_for_upload))
           end
         end
         super
@@ -134,22 +191,6 @@ module Aws
         @signer = signer
         @config = config
         @policy = RetryPolicy.new(config)
-        @store = nil
-      end
-
-      def connection(uri)
-        # temporary: Spinel gap 1 (SPINEL-GAPS.md)
-        http = UploadConnection.new(uri.hostname, uri.port, nil)
-        http.continue_timeout = 1 if http.respond_to?(:continue_timeout=)
-        http.max_retries = 0
-        http.open_timeout = @config.http_open_timeout
-        http.read_timeout = @config.http_read_timeout
-        if uri.scheme == "https"
-          http.use_ssl = true
-          http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-          http.cert_store = certificate_store if @config.ssl_ca_bundle
-        end
-        http
       end
 
       def request(request, address, context, target = nil, &consumer)
@@ -181,10 +222,11 @@ module Aws
             @policy.before_send
             req = build_request(request.model.verb, uri, pairs, headers, payload)
             wire = nil
-            http = connection(uri)
-            http.wait_for_upload = true if req["expect"] && http.respond_to?(:wait_for_upload=)
-            http.request(req) do |res|
-              wire = reader.read(res, resume_at)
+            ConnectionPool.for(@config).session_for(uri) do |http|
+              http.prepare(req, @config.http_continue_timeout)
+              http.request(req) do |res|
+                wire = reader.read(res, resume_at)
+              end
             end
             reader.finish(wire)
             @policy.success(cost)
@@ -230,10 +272,10 @@ module Aws
             raise error if attempt >= attempts
             cost = @policy.checkout(true, false)
             raise error if cost.zero?
-          rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
+          rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Net::HTTPFatalError => error
             @policy.record(false)
             if attempt >= attempts || reader.delivered_range_block? || reader.cannot_reset? ||
-               error.is_a?(ResponseReader::InvalidResume) || error.is_a?(OpenSSL::SSL::SSLError)
+               error.is_a?(ResponseReader::InvalidResume)
               raise Seahorse::Client::NetworkingError.new(error)
             end
             cost = @policy.checkout(true, false)
@@ -261,18 +303,6 @@ module Aws
 
       private
 
-      def certificate_store
-        return @store if @store
-        # Spinel does not yet expose Store#add_file (SPINEL-GAPS.md).
-        certs = File.binread(@config.ssl_ca_bundle).scan(/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/m)
-        raise OpenSSL::SSL::SSLError, "CA bundle contains no certificates" if certs.empty?
-        store = OpenSSL::X509::Store.new
-        certs.each { |pem| store.add_cert(OpenSSL::X509::Certificate.new(pem)) }
-        @store = store
-      rescue SystemCallError, OpenSSL::X509::CertificateError, OpenSSL::X509::StoreError => error
-        raise OpenSSL::SSL::SSLError, error.message
-      end
-
       def build_request(method, uri, pairs, headers, payload)
         if uri.scheme != "https" && headers.keys.any? { |k| k.end_with?("customer-key") }
           raise ArgumentError, "S3 customer encryption keys require an HTTPS endpoint"
@@ -294,7 +324,10 @@ module Aws
               end
         signed.each { |k, v| req[k] = v }
         req["accept-encoding"] = "identity"
-        payload.attach(req, !@config.use_accelerate_endpoint) if method == "PUT" || method == "POST"
+        if method == "PUT" || method == "POST"
+          wait = @config.http_continue_timeout
+          payload.attach(req, wait && wait > 0 && !@config.use_accelerate_endpoint)
+        end
         req
       end
     end

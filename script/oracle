@@ -9,6 +9,7 @@ abort "generated model differs" unless system(ruby, File.join(root, "script/gene
 abort "generated cases differ" unless system(ruby, File.join(root, "oracle/generate_cases.rb"), "--check")
 abort "signing comparison failed" unless system(ruby, File.join(root, "oracle/signing.rb"))
 abort "protocol comparison failed" unless system(ruby, File.join(root, "test/support/loopback.rb"), "--gem")
+abort "session checks failed" unless system(ruby, File.join(root, "test/support/sessions.rb"), "--gem")
 if ARGV.empty?
   abort "response contracts failed" unless system(ruby, File.join(root, "oracle/contracts.rb"), "--gem")
   abort "profile contracts failed" unless system(ruby, File.join(root, "oracle/profiles.rb"), "--gem")

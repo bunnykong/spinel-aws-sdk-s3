@@ -114,15 +114,9 @@ module ProfileContracts
           vars = env.merge("S3_PROFILE_ENDPOINT"=>url, "AWS_REQUEST_CHECKSUM_CALCULATION"=>nil, "AWS_RESPONSE_CHECKSUM_VALIDATION"=>nil)
           out, err, ok = Open3.capture3(vars, *cmd, label)
           raise "#{label}: #{err.lines.first}" unless ok.success?
-          refused = label == "idle-timeout" && runtime != "gem"
-          result = JSON.parse(out)
-          matches = if refused
-                      result.first == "Aws::Errors::UnsupportedConfigurationError" && result.last.include?("http_idle_timeout")
-                    else
-                      result == answer
-                    end
+          matches = JSON.parse(out) == answer
           calls = peer.requests.drop(before)
-          expected_calls = refused || ca_files.key?(label) ? 0 : 1
+          expected_calls = ca_files.key?(label) ? 0 : 1
           raise "#{label}/#{runtime}: response or attempt count" unless matches && calls.size == expected_calls
           next if calls.empty?
           headers = calls.first.fetch("headers")
